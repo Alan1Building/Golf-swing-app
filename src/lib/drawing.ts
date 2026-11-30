@@ -1,0 +1,144 @@
+import { BODY_CONNECTIONS, LM, handsMidpoint, type Point, type PoseFrame } from './pose'
+
+export type Tool = 'none' | 'line' | 'angle' | 'circle'
+
+/** Shapes are stored in video coordinates from 0 to 1 so they survive resizing. */
+export type Shape =
+  | { kind: 'line'; a: Point; b: Point; color: string }
+  | { kind: 'circle'; center: Point; edge: Point; color: string }
+  | { kind: 'angle'; a: Point; vertex: Point; c: Point; color: string }
+
+export const COLORS = ['#ffd60a', '#ff4d6d', '#4cc9f0', '#ffffff']
+
+type Size = { w: number; h: number }
+
+const px = (p: Point, s: Size) => ({ x: p.x * s.w, y: p.y * s.h })
+
+/** Angle at the vertex, in degrees, measured on screen. */
+export function angleDegrees(a: Point, vertex: Point, c: Point, s: Size): number {
+  const A = px(a, s)
+  const V = px(vertex, s)
+  const C = px(c, s)
+  const a1 = Math.atan2(A.y - V.y, A.x - V.x)
+  const a2 = Math.atan2(C.y - V.y, C.x - V.x)
+  let d = Math.abs(a1 - a2) * (180 / Math.PI)
+  if (d > 180) d = 360 - d
+  return d
+}
+
+function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
+  ctx.font = `600 ${Math.max(13, Math.round(ctx.canvas.width / 60))}px system-ui, sans-serif`
+  const w = ctx.measureText(text).width
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'
+  ctx.fillRect(x - 4, y - 16, w + 8, 22)
+  ctx.fillStyle = color
+  ctx.fillText(text, x, y)
+}
+
+export function drawShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], s: Size) {
+  const lw = Math.max(2, s.w / 300)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const shape of shapes) {
+    ctx.strokeStyle = shape.color
+    ctx.lineWidth = lw
+    ctx.beginPath()
+    if (shape.kind === 'line') {
+      const a = px(shape.a, s)
+      const b = px(shape.b, s)
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    } else if (shape.kind === 'circle') {
+      const c = px(shape.center, s)
+      const e = px(shape.edge, s)
+      ctx.arc(c.x, c.y, Math.hypot(e.x - c.x, e.y - c.y), 0, Math.PI * 2)
+      ctx.stroke()
+    } else {
+      const a = px(shape.a, s)
+      const v = px(shape.vertex, s)
+      const c = px(shape.c, s)
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(v.x, v.y)
+      ctx.lineTo(c.x, c.y)
+      ctx.stroke()
+      const deg = angleDegrees(shape.a, shape.vertex, shape.c, s)
+      label(ctx, `${deg.toFixed(0)}°`, v.x + 8, v.y - 8, shape.color)
+    }
+  }
+}
+
+/** Points tapped so far for an angle that isn't finished yet. */
+export function drawPendingPoints(ctx: CanvasRenderingContext2D, points: Point[], color: string, s: Size) {
+  ctx.fillStyle = color
+  ctx.strokeStyle = color
+  ctx.lineWidth = Math.max(2, s.w / 300)
+  points.forEach((p, i) => {
+    const q = px(p, s)
+    ctx.beginPath()
+    ctx.arc(q.x, q.y, Math.max(4, s.w / 160), 0, Math.PI * 2)
+    ctx.fill()
+    if (i > 0) {
+      const prev = px(points[i - 1], s)
+      ctx.beginPath()
+      ctx.moveTo(prev.x, prev.y)
+      ctx.lineTo(q.x, q.y)
+      ctx.stroke()
+    }
+  })
+}
+
+const visible = (p: Point) => (p.visibility ?? 1) > 0.4
+
+export function drawPose(
+  ctx: CanvasRenderingContext2D,
+  frames: PoseFrame[],
+  current: PoseFrame | null,
+  s: Size,
+  showTrail: boolean,
+) {
+  if (showTrail && current) {
+    // Path of the hands from the start of the clip to now.
+    ctx.strokeStyle = 'rgba(255, 214, 10, 0.9)'
+    ctx.lineWidth = Math.max(2, s.w / 250)
+    ctx.beginPath()
+    let started = false
+    for (const f of frames) {
+      if (f.t > current.t) break
+      if (!f.landmarks) continue
+      const m = px(handsMidpoint(f.landmarks), s)
+      if (started) ctx.lineTo(m.x, m.y)
+      else ctx.moveTo(m.x, m.y)
+      started = true
+    }
+    ctx.stroke()
+  }
+
+  const lm = current?.landmarks
+  if (!lm) return
+  ctx.lineWidth = Math.max(3, s.w / 200)
+  ctx.strokeStyle = 'rgba(76, 201, 240, 0.95)'
+  ctx.lineCap = 'round'
+  for (const [i, j] of BODY_CONNECTIONS) {
+    const a = lm[i]
+    const b = lm[j]
+    if (!a || !b || !visible(a) || !visible(b)) continue
+    const A = px(a, s)
+    const B = px(b, s)
+    ctx.beginPath()
+    ctx.moveTo(A.x, A.y)
+    ctx.lineTo(B.x, B.y)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#ffffff'
+  const r = Math.max(3, s.w / 220)
+  const joints = [LM.nose, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
+  for (const k of joints) {
+    const p = lm[k]
+    if (!p || !visible(p)) continue
+    const q = px(p, s)
+    ctx.beginPath()
+    ctx.arc(q.x, q.y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Golf Swing App",
+  "short_name": "Golf Swing",
+  "description": "Analyze your golf swing frame by frame with body tracking.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1f17",
+  "theme_color": "#0d1f17",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
