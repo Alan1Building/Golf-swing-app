@@ -28,6 +28,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          # The full-session service (cloud/). Empty until it's deployed: the app then hides the cloud split.
+          VITE_CLOUD_URL: ${{ vars.CLOUD_URL }}
+      - run: npm run build:cloud
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
