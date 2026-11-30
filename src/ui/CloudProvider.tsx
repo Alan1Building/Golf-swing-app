@@ -145,6 +145,7 @@ export default function CloudProvider({ children }: { children: ReactNode }) {
         if (clips.length) {
           dispatch({ type: 'hydrate', sources: [], clips })
           dispatch({ type: 'assign', pane: 0, clipId: clips[0].id })
+          dispatch({ type: 'set', patch: { screen: 'session' } })
         }
         patch(rec.sourceId, { state: 'imported', progress: 1, summary: status.summary, message: undefined })
       } catch (err) {
