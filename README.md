@@ -25,6 +25,7 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `src/lib/tracks.ts` | Links people across frames into players and guesses which one filmed themselves. |
 | `src/lib/body.ts` | Cleans up landmarks (fills gaps, smooths jitter) and shared geometry. |
 | `src/lib/movement.ts` | Finds shots from paddle-hand speed, detects camera angle and paddle hand, builds the shared context and runs the checks. |
+| `docs/movement-principles.md` | The movement principles and measurement rules the checks implement. |
 | `src/lib/checks/` | The movement checks, grouped by file (strokes, posture, feet, flow). Each is a small function that returns metrics with plain-language feedback; `index.ts` lists them and explains the gating rules. Add new checks here. |
 | `src/lib/court.ts` | Court homography from four tapped points, zones and movement stats. |
 
