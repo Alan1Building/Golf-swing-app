@@ -2,7 +2,9 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LoaderCircle, Sparkl
 import { useRef, useState, type CSSProperties } from 'react'
 import { sessionFocus, type Fix } from '../lib/coaching'
 import type { Group, MovementReport, Status } from '../lib/movement'
+import { representative } from '../lib/sequencing'
 import { useDerived } from './analysis'
+import SequenceGraph from './SequenceGraph'
 import { useWorkspace } from './context'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, type SummaryTab } from './model'
 
@@ -166,7 +168,7 @@ function Overview({ report, stale }: { report: MovementReport; stale: boolean })
       {focus.fixes.length > 0 && (
         <ol className={`fixes n${focus.fixes.length}`}>
           {focus.fixes.map((f, k) => (
-            <FixCard key={f.metric.id} fix={f} label={focus.polish ? 'To polish' : focus.fixes.length > 1 ? `Focus ${k + 1}` : 'Your focus'} />
+            <FixCard key={f.metric.id} fix={f} report={report} label={focus.polish ? 'To polish' : focus.fixes.length > 1 ? `Focus ${k + 1}` : 'Your focus'} />
           ))}
         </ol>
       )}
@@ -200,7 +202,22 @@ function Overview({ report, stale }: { report: MovementReport; stale: boolean })
   )
 }
 
-function FixCard({ fix, label }: { fix: Fix; label: string }) {
+/** For the ground-up check, a small timeline of the shot that shows it best, so the fix can be seen as well as read. */
+function SequenceFigure({ report, want }: { report: MovementReport; want: 'problem' | 'best' }) {
+  const seq = representative(report.sequences, want)
+  if (!seq) return null
+  const k = report.sequences.indexOf(seq)
+  return (
+    <figure className="seq-figure">
+      <SequenceGraph seq={seq} compact />
+      <figcaption>
+        Shot {k + 1}: {seq.verdict === 'wave' ? 'each part peaks just after the one below.' : 'the gold beads should climb from hips to paddle.'}
+      </figcaption>
+    </figure>
+  )
+}
+
+function FixCard({ fix, label, report }: { fix: Fix; label: string; report: MovementReport }) {
   const { title, cue, why } = fix.coaching
   return (
     <li className="focus fix">
@@ -210,6 +227,7 @@ function FixCard({ fix, label }: { fix: Fix; label: string }) {
       <strong>{title}</strong>
       <p className="fix-cue">{cue}</p>
       {why && <p className="fix-why">{why}</p>}
+      {fix.metric.id === 'sequence' && <SequenceFigure report={report} want={fix.metric.status === 'good' ? 'best' : 'problem'} />}
     </li>
   )
 }
@@ -253,6 +271,7 @@ function FullReport({ report }: { report: MovementReport }) {
                       <span className="badge">{STATUS_LABEL[m.status]}</span> Target: {m.target}
                     </div>
                     <p>{m.feedback}</p>
+                    {m.id === 'sequence' && <SequenceFigure report={report} want={m.status === 'good' ? 'best' : 'problem'} />}
                   </li>
                 )
               })}

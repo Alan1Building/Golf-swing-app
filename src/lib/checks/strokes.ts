@@ -11,11 +11,9 @@ import { dist, feet, hips, median, percentile, shoulders, tiltFromVertical, type
 import type { Check, CheckContext, Metric, Shot } from '../movement'
 import { LM } from '../pose'
 import {
-  angularSpeed,
   backswingEnd,
   frames,
   grade,
-  hipRotation,
   inches,
   isFrontal,
   metric,
@@ -139,29 +137,16 @@ export const strokes: Check = (ctx) => {
       }),
     )
 
-    // Ground-up order: hips reach peak turning speed, then shoulders, then the paddle hand.
-    const hipW = angularSpeed(bodies.map(hipRotation))
-    const shW = angularSpeed(bodies.map(shoulderRotation))
-    const order = power.map((s) => {
-      const from = Math.max(1, s.frame - frames(0.5))
-      const to = Math.min(n - 1, s.frame + 2)
-      let tHip = from
-      let tSh = from
-      for (let i = from; i <= to; i++) {
-        if (Math.abs(hipW[i]) > Math.abs(hipW[tHip])) tHip = i
-        if (Math.abs(shW[i]) > Math.abs(shW[tSh])) tSh = i
-      }
-      const turned = Math.abs(shW[tSh]) > 150 || Math.abs(hipW[tHip]) > 150
-      if (!turned || tSh > s.frame + 1) return 0
-      if (tHip < tSh) return 1
-      return Math.abs(tHip - tSh) <= 1 ? 0.5 : 0 // hips and shoulders together
-    })
+    // Ground-up order: hips, chest, upper arm, forearm and paddle each reach
+    // top speed just after the link below (see sequencing.ts, which the Shots
+    // panel's timeline draws from too).
+    const order = ctx.sequences.filter((q) => q.power).map((q) => q.score)
     const seq = shareStatus(order)
     metrics.push(
       metric({
         id: 'sequence',
         group: 'Power from the ground up',
-        label: 'Hips lead, then chest, then arm',
+        label: 'Hips lead, then chest, arm and paddle',
         value: seq.share,
         display: `${order.filter((o) => o === 1).length} of ${plural(power.length, 'power shot')} in order`,
         target: 'Most power shots',

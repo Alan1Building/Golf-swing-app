@@ -17,6 +17,7 @@
 import { dist, hips, median, percentile, prepareFrames, rejectOutliers, torso, validMask, type Body, type P } from './body'
 import { CHECKS, PRIORITY } from './checks/index'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
+import { linkSpeeds, shotSequence, type ShotSequence } from './sequencing'
 
 export type View = 'front-back' | 'side'
 export type Hand = 'right' | 'left'
@@ -55,6 +56,8 @@ export type MovementReport = {
   hand: Hand
   autoHand: Hand
   shots: Shot[]
+  /** When each link of the chain peaked, one per shot, in the same order as `shots`. */
+  sequences: ShotSequence[]
   metrics: Metric[]
   /** The most useful thing to work on, if anything stands out. */
   focus: Metric | null
@@ -75,6 +78,8 @@ export type CheckContext = {
   L: number
   shots: Shot[]
   power: Shot[]
+  /** Ground-up timing for each shot, in the same order as `shots` (see sequencing.ts). */
+  sequences: ShotSequence[]
   view: View
   /** Frames where the player is set and waiting between shots. */
   ready: Body[]
@@ -190,6 +195,9 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     warnings.push('We could not find a moment where you are set and waiting, so ready-position checks are left out.')
   }
 
+  const speeds = linkSpeeds(bodies, hand, L)
+  const sequences = shots.map((s) => shotSequence(speeds, s))
+
   const paddleWrist = hand === 'right' ? LM.rightWrist : LM.leftWrist
   const freeWrist = hand === 'right' ? LM.leftWrist : LM.rightWrist
   const ctx: CheckContext = {
@@ -198,6 +206,7 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     L,
     shots,
     power,
+    sequences,
     view,
     ready,
     hasReady,
@@ -215,5 +224,5 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
   const byPriority = [...metrics].sort((a, b) => rank(a.id) - rank(b.id))
   const focus = byPriority.find((m) => m.status === 'work') ?? byPriority.find((m) => m.status === 'ok') ?? null
 
-  return { view, autoView, hand, autoHand, shots, metrics, focus, warnings }
+  return { view, autoView, hand, autoHand, shots, sequences, metrics, focus, warnings }
 }

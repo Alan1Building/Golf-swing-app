@@ -22,18 +22,21 @@ import {
   Trash2,
   TriangleAlert,
   Undo2,
+  Waves,
   X,
 } from 'lucide-react'
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { CORNER_PROMPTS, type CourtMode, type Zone } from '../lib/court'
 import { COLORS, type Tool } from '../lib/drawing'
-import { SHOT_LEAD, shotJump } from '../lib/highlights'
+import { SHOT_LEAD, shotJump, type Hit } from '../lib/highlights'
+import { verdictOf, type ShotSequence } from '../lib/sequencing'
 import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS } from '../lib/pose'
 import { findCourtFor, isFindingCourt, useDerived } from './analysis'
 import { useVideoClock, useWorkspace } from './context'
 import { Card, Seg, Switch } from './controls'
 import CourtDiagram from './CourtDiagram'
 import PanelArt from './PanelArt'
+import SequenceGraph, { VerdictChip } from './SequenceGraph'
 import { formatTime } from './format'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, clipLength, type ToolMode } from './model'
 
@@ -529,6 +532,8 @@ function ShotsTools() {
         )}
       </Card>
 
+      <SequenceCard />
+
       {h && h.rallies.length > 0 && (
         <Card title="Rallies">
           <ol className="rally-list">
@@ -552,6 +557,7 @@ function ShotsTools() {
                       >
                         {formatTime(x.t - clip.start, false)}
                         <em>{who(x.player)}</em>
+                        {x.player === derived?.chosen && <SeqDot seq={sequenceFor(x, derived)} />}
                       </button>
                     ))}
                   </div>
@@ -563,6 +569,79 @@ function ShotsTools() {
       )}
     </>
   )
+}
+
+/** The ground-up timeline for your shot under the playhead. */
+function SequenceCard() {
+  const { state, activeClip: clip, sourceOf, videos, seek } = useWorkspace()
+  const derived = useDerived(clip, sourceOf(clip))
+  const { t } = useVideoClock(videos[state.active])
+  const report = derived?.report
+  if (!clip || !derived || !report || !report.shots.length) return null
+  const contact = (k: number) => derived.offset + report.shots[k].t
+  // Follow the playhead: the shot shown is the last one whose lead-in has started.
+  let k = 0
+  for (let i = 0; i < report.shots.length; i++) if (contact(i) - SHOT_LEAD - 0.05 <= t) k = i
+  const seq = report.sequences[k]
+  const go = (i: number) => seek(state.active, Math.max(clip.start, contact(i) - SHOT_LEAD))
+  const waves = report.sequences.filter((q) => q.power && q.verdict === 'wave').length
+  const power = report.sequences.filter((q) => q.power).length
+
+  return (
+    <Card title="Ground-up sequencing" icon={<Waves size={15} />}>
+      <div className="chips seq-picker" role="tablist" aria-label="Your shots">
+        {report.sequences.map((q, i) => (
+          <button
+            key={q.frame}
+            role="tab"
+            aria-selected={i === k}
+            className={i === k ? 'chip on' : 'chip'}
+            onClick={() => go(i)}
+            title={`Shot ${i + 1}, ${q.power ? 'power' : 'soft'}: ${verdictOf(q).label.toLowerCase()}`}
+          >
+            <span className={`seq-dot ${verdictOf(q).tone}`} aria-hidden />
+            {i + 1}
+          </button>
+        ))}
+      </div>
+      <div className="seq-head">
+        <span>
+          Shot {k + 1} · {seq.power ? 'Power' : 'Soft'} · {formatTime(contact(k) - clip.start, false)}
+        </span>
+        <VerdictChip seq={seq} />
+      </div>
+      <SequenceGraph seq={seq} />
+      <p className="seq-line">{seq.line}</p>
+      {power > 0 && (
+        <p className="note">
+          {waves} of {power} power {power === 1 ? 'shot' : 'shots'} flowed from the ground up. Each row is that part's speed, scaled to its own top
+          speed, and the gold bead is its peak.
+        </p>
+      )}
+    </Card>
+  )
+}
+
+/** The sequencing for one of your shots in the rally list, matched by time. */
+function sequenceFor(hit: Hit, derived: NonNullable<ReturnType<typeof useDerived>>): ShotSequence | null {
+  const r = derived.report
+  if (!r) return null
+  let best: ShotSequence | null = null
+  let bestD = 0.35
+  r.shots.forEach((s, i) => {
+    const d = Math.abs(derived.offset + s.t - hit.t)
+    if (d < bestD) {
+      bestD = d
+      best = r.sequences[i]
+    }
+  })
+  return best
+}
+
+function SeqDot({ seq }: { seq: ShotSequence | null }) {
+  if (!seq) return null
+  const v = verdictOf(seq)
+  return <span className={`seq-dot ${v.tone}`} title={v.label} aria-label={v.label} />
 }
 
 // ---- Draw -----------------------------------------------------------------------
