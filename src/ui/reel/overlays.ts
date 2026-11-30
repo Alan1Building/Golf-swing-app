@@ -1,14 +1,7 @@
 /**
- * Body overlays for highlight reels and share cards.
- *
- * A reel draws one overlay on the player in every moment, and the share card
- * draws it once on the best moment's still. Overlays register here, so new
- * looks (such as a flowing colour wave along the body) can join the reel
- * without touching the renderer:
- *
- *   registerReelOverlay({ id: 'wave', label: 'Colour wave', rank: 10, draw: (f) => { ... } })
- *
- * The highest-ranked overlay is the default; the studio lets people switch.
+ * The body overlay drawn on the player in highlight reels and share cards:
+ * lavender body lines, gold joints and a gold trail behind the paddle hand.
+ * On the share card it also shows a faint motion study through the swing.
  */
 import { BODY_CONNECTIONS, LM, frameAt, type Point, type PoseFrame } from '../../lib/pose'
 
@@ -35,32 +28,10 @@ export type OverlayFrame = {
 export type ReelOverlay = {
   id: string
   label: string
-  /** Higher wins as the default. */
-  rank: number
   draw: (f: OverlayFrame) => void
 }
 
-const registry = new Map<string, ReelOverlay>()
-const listeners = new Set<() => void>()
-/** The sorted list, rebuilt only when an overlay registers, so React sees a stable snapshot. */
-let sorted: ReelOverlay[] = []
-
-export function registerReelOverlay(o: ReelOverlay) {
-  registry.set(o.id, o)
-  sorted = [...registry.values()].sort((a, b) => b.rank - a.rank)
-  for (const l of listeners) l()
-}
-
-export function reelOverlays(): ReelOverlay[] {
-  return sorted
-}
-
-export function onOverlaysChange(fn: () => void): () => void {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
-}
-
-// ---- The built-in overlay: lines and a gold trail ------------------------------------
+// ---- Lines and a gold trail ------------------------------------
 
 const seen = (p: Point | undefined): p is Point => !!p && (p.visibility ?? 1) > 0.4
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
@@ -131,7 +102,6 @@ function joints(f: OverlayFrame, lm: Point[]) {
 export const LINES_OVERLAY: ReelOverlay = {
   id: 'lines',
   label: 'Lines and trail',
-  rank: 0,
   draw(f) {
     const w = Math.max(2, f.torsoPx * 0.028)
     if (f.still) {
@@ -158,4 +128,3 @@ export const LINES_OVERLAY: ReelOverlay = {
   },
 }
 
-registerReelOverlay(LINES_OVERLAY)
