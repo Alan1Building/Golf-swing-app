@@ -1045,7 +1045,7 @@ kbd {
   display: grid;
   gap: 10px;
 }
-/* Decorative backdrop: gold arcs, silk ribbons and mountains. */
+/* Decorative backdrop: rays, gold arcs, silk ribbons and the three sports. */
 .stage-art {
   position: absolute;
   inset: 0;
@@ -1055,6 +1055,17 @@ kbd {
   z-index: 0;
   /* Its own layer, so playback never makes the browser repaint the art. */
   will-change: transform;
+}
+/* Each sport glides to its place for the layout, around the empty panes' words. */
+.stage-art .sport {
+  transition:
+    transform 0.8s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-art .sport {
+    transition: none;
+  }
 }
 .transport,
 .tool-pill {
@@ -2464,7 +2475,7 @@ kbd {
   }
 }
 
-/* Faint mountains and a gold arc in the quiet space at the foot of the side panels. */
+/* A lavender glow, silk strands and gold arcs in the quiet space at the foot of the side panels. */
 .panel-art {
   position: absolute;
   left: 0;
@@ -2498,7 +2509,7 @@ kbd {
     display: none;
   }
   /* The tall phone stage crops the art to its middle, which would leave the sport
-     silhouettes half cut off and oversized, so the phone keeps the plain landscape. */
+     sports half cut off and oversized, so the phone keeps the sky, silk and rays. */
   .stage-art .sport {
     display: none;
   }
