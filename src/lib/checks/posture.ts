@@ -58,6 +58,7 @@ export const posture: Check = (ctx) => {
       display: `${knee.toFixed(0)}° at the knee`,
       target: '130° to 160°',
       status: grade(knee, [130, 160], [120, 170]),
+      variant: knee > 160 ? 'straight' : 'low',
       feedback: (s) =>
         s === 'good'
           ? 'Your knees are soft and loaded, ready to spring in any direction.'
@@ -98,6 +99,7 @@ export const posture: Check = (ctx) => {
         display: along < 0 ? 'Behind your heels' : along > 1 ? 'Past your toes' : `${Math.round(along * 100)}% of the way from heel to toe`,
         target: '45% to 70%',
         status: grade(along, [0.45, 0.7], [0.3, 0.8]),
+        variant: along < 0.45 ? 'back' : 'toes',
         feedback: (s) =>
           s === 'good'
             ? 'Your weight sits over the front half of your feet, so you can move the moment the ball comes.'
@@ -133,6 +135,7 @@ export const posture: Check = (ctx) => {
       display: `${angle.toFixed(0)}° lean, hips ${Math.abs(offset) < 0.05 ? 'on the line' : offset > 0 ? 'behind the line' : 'ahead of the line'}`,
       target: '5° to 15° from the ankles, hips on the line',
       status: lineStatus,
+      variant: angle < 5 ? 'upright' : Math.abs(offset) > 0.1 ? (offset > 0 ? 'hips-back' : 'hips-forward') : 'too-far',
       feedback: (s) =>
         s === 'good'
           ? 'You tilt forward from the ankles with ankles, hips and shoulders in one line, so your body is ready to fall into the first step.'

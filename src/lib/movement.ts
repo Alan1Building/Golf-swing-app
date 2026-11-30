@@ -32,6 +32,11 @@ export type Metric = {
   target: string
   status: Status
   feedback: string
+  /**
+   * Which way the measure is off, for checks that can miss in more than one
+   * direction (a stance too narrow or too wide). The coaching copy uses it.
+   */
+  variant?: string
 }
 
 export type Shot = {

@@ -41,6 +41,7 @@ export const baseAndFeet: Check = (ctx) => {
         display: `${ratio.toFixed(1)}× shoulder width`,
         target: '1.2 to 1.8× shoulder width',
         status: grade(ratio, [1.2, 1.8], [1.0, 2.2]),
+        variant: ratio < 1.2 ? 'narrow' : 'wide',
         feedback: (s) =>
           s === 'good'
             ? 'Your feet sit a little wider than your shoulders, a stable base you can push off in any direction.'
@@ -130,6 +131,7 @@ export const baseAndFeet: Check = (ctx) => {
         display: `${bounce < 0.04 ? 'Level' : bounce < 0.1 ? 'A little bounce' : 'Bouncy'}${crossed ? ', feet crossed' : ''}`,
         target: 'Hips level, feet never cross',
         status,
+        variant: crossed && bounce <= 0.08 ? 'crossed' : 'bouncy',
         feedback: (s) =>
           s === 'good'
             ? 'You glide sideways with your hips level and your feet apart, so you are balanced the moment you stop.'
@@ -208,6 +210,7 @@ export const pushOff: Check = (ctx) => {
       display: `Thigh ${Math.max(0, thigh).toFixed(0)}° behind you${archBack > 5 ? ', trunk tips back' : ''}`,
       target: '10° or more, trunk steady',
       status,
+      variant: thigh >= 10 ? 'trunk-back' : 'short',
       feedback: (s) =>
         s === 'good'
           ? 'Your back leg reaches behind you as you push off while your trunk stays steady, so the drive comes from the hip.'
