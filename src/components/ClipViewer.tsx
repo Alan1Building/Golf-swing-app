@@ -1,15 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { COLORS, drawCourt, drawPendingPoints, drawPlayers, drawShapes, type Shape, type Tool } from '../lib/drawing'
 import {
-  COLORS,
-  drawPendingPoints,
-  drawPose,
-  drawShapes,
-  type Shape,
-  type Tool,
-} from '../lib/drawing'
-import { buildReport, type Handed, type View } from '../lib/metrics'
-import SwingReportPanel from './SwingReportPanel'
-import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, type Point, type PoseFrame } from '../lib/pose'
+  CORNER_PROMPTS,
+  NET_LINE,
+  courtLines,
+  courtStats,
+  courtToVideo,
+  makeCourtMap,
+  videoToCourt,
+  type CourtMode,
+} from '../lib/court'
+import { analyzeMovement, type Hand, type View } from '../lib/movement'
+import {
+  ANALYSIS_FPS,
+  LM,
+  MAX_ANALYSIS_SECONDS,
+  analyzeVideo,
+  feetMidpoint,
+  frameAt,
+  type Point,
+  type RawFrame,
+} from '../lib/pose'
+import { buildTracks } from '../lib/tracks'
+import CourtPanel from './CourtPanel'
+import MovementReportPanel from './MovementReportPanel'
 
 const FRAME = 1 / 30
 const SPEEDS = [1, 0.5, 0.25, 0.125]
@@ -23,7 +37,7 @@ function formatTime(t: number) {
   return `${m}:${s.toFixed(2).padStart(5, '0')}`
 }
 
-export default function SwingViewer({ src, fileName }: { src: string; fileName: string }) {
+export default function ClipViewer({ src, fileName }: { src: string; fileName: string }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -32,7 +46,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   const [duration, setDuration] = useState(0)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(0.25)
+  const [speed, setSpeed] = useState(0.5)
 
   const [tool, setTool] = useState<Tool>('none')
   const [color, setColor] = useState(COLORS[0])
@@ -40,28 +54,61 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   const [pending, setPending] = useState<Point[]>([])
   const [drag, setDrag] = useState<Drag>(null)
 
-  const [frames, setFrames] = useState<PoseFrame[]>([])
+  const [raw, setRaw] = useState<RawFrame[]>([])
   const [progress, setProgress] = useState<number | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [showSkeleton, setShowSkeleton] = useState(true)
   const [showTrail, setShowTrail] = useState(true)
   const abortRef = useRef<AbortController | null>(null)
+  const [player, setPlayer] = useState(0)
   const [viewOverride, setViewOverride] = useState<View | undefined>()
-  const [handedOverride, setHandedOverride] = useState<Handed | undefined>()
+  const [handOverride, setHandOverride] = useState<Hand | undefined>()
+
+  const [courtMode, setCourtMode] = useState<CourtMode>('full')
+  const [courtTaps, setCourtTaps] = useState<Point[]>([])
+  const [markingCourt, setMarkingCourt] = useState(false)
+  const [courtError, setCourtError] = useState<string | null>(null)
+  const [showCourt, setShowCourt] = useState(true)
 
   const analyzing = progress !== null
 
+  const tracks = useMemo(() => buildTracks(raw, aspect), [raw, aspect])
+  const chosen = Math.min(player, Math.max(0, tracks.length - 1))
+  const frames = useMemo(() => tracks[chosen]?.frames ?? [], [tracks, chosen])
+  const others = useMemo(() => tracks.filter((_, i) => i !== chosen).map((t) => t.frames), [tracks, chosen])
+
   const report = useMemo(
-    () => (frames.length ? buildReport(frames, aspect, { view: viewOverride, handed: handedOverride }) : null),
-    [frames, aspect, viewOverride, handedOverride],
+    () => (frames.length ? analyzeMovement(frames, aspect, { view: viewOverride, hand: handOverride }) : null),
+    [frames, aspect, viewOverride, handOverride],
   )
+
+  const courtMap = useMemo(
+    () => (courtTaps.length === 4 ? makeCourtMap(courtTaps, aspect, courtMode) : null),
+    [courtTaps, aspect, courtMode],
+  )
+  const projectedLines = useMemo(
+    () =>
+      courtMap
+        ? courtLines().map(([a, b]) => [courtToVideo(courtMap, a, aspect), courtToVideo(courtMap, b, aspect)] as [Point, Point])
+        : [],
+    [courtMap, aspect],
+  )
+  const projectedNet = useMemo(
+    () => (courtMap ? (NET_LINE.map((p) => courtToVideo(courtMap, p, aspect)) as [Point, Point]) : null),
+    [courtMap, aspect],
+  )
+  const stats = useMemo(() => {
+    if (!courtMap || !frames.length) return null
+    const path = frames.map((f) => (f.landmarks ? videoToCourt(courtMap, feetMidpoint(f.landmarks), aspect) : null))
+    return courtStats(path, ANALYSIS_FPS)
+  }, [courtMap, frames, aspect])
 
   // Expose analysis data for debugging and automated checks (?debug in the URL).
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('debug')) {
-      ;(window as unknown as { __swing: unknown }).__swing = { frames, aspect, report }
+      ;(window as unknown as { __clip: unknown }).__clip = { raw, tracks, frames, aspect, report, stats, courtTaps }
     }
-  }, [frames, aspect, report])
+  }, [raw, tracks, frames, aspect, report, stats, courtTaps])
 
   // ---- Drawing -----------------------------------------------------------
   const redraw = useCallback(() => {
@@ -72,8 +119,14 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     if (!ctx) return
     const s = { w: canvas.width, h: canvas.height }
     ctx.clearRect(0, 0, s.w, s.h)
+    const t = video.currentTime
+    if (showCourt && projectedNet && projectedLines.length) {
+      const lm = frames.length && !analyzing ? frameAt(frames, t)?.landmarks : null
+      drawCourt(ctx, projectedLines, projectedNet, s, lm ? feetMidpoint(lm) : null)
+    }
     if (showSkeleton && frames.length > 0 && !analyzing) {
-      drawPose(ctx, frames, frameAt(frames, video.currentTime), s, showTrail, report?.times.address ?? 0)
+      const hand = report ? (report.hand === 'right' ? LM.rightWrist : LM.leftWrist) : null
+      drawPlayers(ctx, frames, others, t, s, showTrail ? hand : null)
     }
     const preview: Shape[] = []
     if (drag) {
@@ -85,7 +138,24 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     }
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, color, s)
-  }, [frames, showSkeleton, showTrail, shapes, drag, pending, color, analyzing, report])
+    if (markingCourt && courtTaps.length) drawPendingPoints(ctx, courtTaps, '#52d68a', s)
+  }, [
+    frames,
+    others,
+    showSkeleton,
+    showTrail,
+    shapes,
+    drag,
+    pending,
+    color,
+    analyzing,
+    report,
+    showCourt,
+    projectedLines,
+    projectedNet,
+    markingCourt,
+    courtTaps,
+  ])
 
   // Keep the canvas pixel size matched to its on-screen size.
   useEffect(() => {
@@ -151,7 +221,8 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'INPUT' || tag === 'SELECT') return
       if (e.key === ' ') {
         e.preventDefault()
         togglePlay()
@@ -162,7 +233,6 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     return () => window.removeEventListener('keydown', onKey)
   }, [togglePlay, stepFrames])
 
-  // ---- Body tracking -----------------------------------------------------
   function jumpTo(t: number) {
     const v = videoRef.current
     if (!v) return
@@ -171,6 +241,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     setTime(t)
   }
 
+  // ---- Body tracking -----------------------------------------------------
   async function runAnalysis() {
     const v = videoRef.current
     if (!v) return
@@ -179,14 +250,14 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     abortRef.current = ac
     setAnalysisError(null)
     setProgress(0)
-    setFrames([])
+    setRaw([])
+    setPlayer(0)
     try {
       const result = await analyzeVideo(v, setProgress, ac.signal)
-      const found = result.filter((f) => f.landmarks).length
-      if (found === 0) {
-        setAnalysisError("We couldn't find a golfer in this video. Try a clip where the whole body is in frame.")
+      if (result.every((f) => f.people.length === 0)) {
+        setAnalysisError("We couldn't find a player in this video. Try a clip where your whole body is in frame.")
       }
-      setFrames(result)
+      setRaw(result)
       setShowSkeleton(true)
       setTime(v.currentTime)
     } catch (err) {
@@ -199,6 +270,28 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     }
   }
 
+  // ---- Court marking -----------------------------------------------------
+  function startCourt() {
+    setTool('none')
+    setPending([])
+    setCourtTaps([])
+    setCourtError(null)
+    setShowCourt(true)
+    setMarkingCourt(true)
+    videoRef.current?.pause()
+  }
+
+  function addCourtTap(p: Point) {
+    const taps = [...courtTaps, p]
+    setCourtTaps(taps)
+    if (taps.length < 4) return
+    setMarkingCourt(false)
+    if (!makeCourtMap(taps, aspect, courtMode)) {
+      setCourtTaps([])
+      setCourtError("Those points don't make a court shape. Tap the corners in the order shown and try again.")
+    }
+  }
+
   // ---- Pointer input for drawing tools ----------------------------------
   function toPoint(e: ReactPointerEvent): Point {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -206,7 +299,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   }
 
   function onPointerDown(e: ReactPointerEvent) {
-    if (tool === 'none') return
+    if (tool === 'none' || markingCourt) return
     e.currentTarget.setPointerCapture(e.pointerId)
     const p = toPoint(e)
     if (tool === 'line' || tool === 'circle') setDrag({ kind: tool, start: p, end: p })
@@ -217,11 +310,15 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   }
 
   function onPointerUp(e: ReactPointerEvent) {
+    const p = toPoint(e)
+    if (markingCourt) {
+      addCourtTap(p)
+      return
+    }
     if (tool === 'none') {
       togglePlay()
       return
     }
-    const p = toPoint(e)
     if (drag) {
       const moved = Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 0.01
       if (moved) {
@@ -248,11 +345,12 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     setTool(t)
     setPending([])
     setDrag(null)
+    setMarkingCourt(false)
   }
 
   const toolHint: Record<Tool, string> = {
     none: 'Tap the video to play or pause.',
-    line: 'Drag to draw a line, e.g. along the shaft or spine.',
+    line: 'Drag to draw a line, e.g. along the spine or shin.',
     angle: 'Tap three points. The middle tap is the corner of the angle.',
     circle: 'Drag from the center out, e.g. around the head.',
   }
@@ -287,16 +385,21 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
           />
           <canvas
             ref={canvasRef}
-            className={tool === 'none' ? 'overlay' : 'overlay drawing'}
+            className={tool === 'none' && !markingCourt ? 'overlay' : 'overlay drawing'}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => setDrag(null)}
             aria-label={`Video of ${fileName}`}
           />
+          {markingCourt && (
+            <div className="stage-prompt">
+              Tap the {CORNER_PROMPTS[courtMode][courtTaps.length]} ({courtTaps.length + 1} of 4)
+            </div>
+          )}
           {analyzing && (
             <div className="analyzing">
-              <div>Tracking body… {Math.round((progress ?? 0) * 100)}%</div>
+              <div>Tracking players… {Math.round((progress ?? 0) * 100)}%</div>
               <div className="bar">
                 <span style={{ width: `${(progress ?? 0) * 100}%` }} />
               </div>
@@ -325,32 +428,32 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
         </div>
 
         <div className="scrub-wrap">
-        {report && duration > 0 && (
-          <div className="markers" aria-hidden>
-            {(['address', 'top', 'impact', 'finish'] as const).map((k) => (
-              <span key={k} style={{ left: `${(report.times[k] / duration) * 100}%` }} title={k}>
-                {k[0].toUpperCase()}
-              </span>
-            ))}
-          </div>
-        )}
-        <input
-          className="scrub"
-          type="range"
-          min={0}
-          max={duration || 0}
-          step={0.001}
-          value={time}
-          disabled={analyzing}
-          onChange={(e) => {
-            const v = videoRef.current
-            if (!v) return
-            v.pause()
-            v.currentTime = Number(e.target.value)
-            setTime(v.currentTime)
-          }}
-          aria-label="Scrub through the swing"
-        />
+          {report && duration > 0 && (
+            <div className="markers" aria-hidden>
+              {report.shots.map((s) => (
+                <span key={s.frame} style={{ left: `${(s.t / duration) * 100}%` }} title={s.power ? 'Power shot' : 'Soft shot'}>
+                  {s.power ? '●' : '○'}
+                </span>
+              ))}
+            </div>
+          )}
+          <input
+            className="scrub"
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.001}
+            value={time}
+            disabled={analyzing}
+            onChange={(e) => {
+              const v = videoRef.current
+              if (!v) return
+              v.pause()
+              v.currentTime = Number(e.target.value)
+              setTime(v.currentTime)
+            }}
+            aria-label="Scrub through the clip"
+          />
         </div>
 
         <div className="row">
@@ -366,7 +469,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
           <div className="row">
             <span className="label">Body tracking</span>
             <button className="primary" onClick={runAnalysis} disabled={analyzing}>
-              {frames.length ? 'Track again' : 'Track my body'}
+              {raw.length ? 'Track again' : 'Analyze my movement'}
             </button>
             {frames.length > 0 && (
               <>
@@ -376,34 +479,65 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
                 </label>
                 <label className="toggle">
                   <input type="checkbox" checked={showTrail} onChange={(e) => setShowTrail(e.target.checked)} />
-                  Hand path
+                  Paddle-hand path
                 </label>
               </>
             )}
           </div>
-          {!frames.length && !analyzing && (
+          {tracks.length > 1 && (
+            <div className="row">
+              <span className="label">Player</span>
+              {tracks.map((t, i) => (
+                <button key={t.id} className={i === chosen ? 'chip on' : 'chip'} onClick={() => setPlayer(i)}>
+                  {i === 0 ? 'Player 1 (likely you)' : `Player ${i + 1}`}
+                </button>
+              ))}
+            </div>
+          )}
+          {!raw.length && !analyzing && (
             <p className="hint">
-              Finds your joints in every frame ({ANALYSIS_FPS} per second, first {MAX_ANALYSIS_SECONDS} seconds). Runs on
-              your device; your video is never uploaded.
+              Finds every player's joints in each frame ({ANALYSIS_FPS} per second, first {MAX_ANALYSIS_SECONDS}{' '}
+              seconds), then checks how your whole body moves. Runs on your device; your video is never uploaded.
             </p>
           )}
           {analysisError && <p className="error">{analysisError}</p>}
-          {frames.length > 0 && !report && !analysisError && (
+          {raw.length > 0 && tracks.length > 0 && !report && !analysisError && (
             <p className="error">
-              We tracked your body but couldn't find a full swing. Make sure the clip includes the whole swing from
-              address to finish.
+              This player isn't visible for enough of the clip to analyze. Try another player, or a clip where your
+              whole body stays in frame.
             </p>
           )}
         </div>
 
         {report && (
-          <SwingReportPanel
+          <MovementReportPanel
             report={report}
             onJump={jumpTo}
             onView={setViewOverride}
-            onHanded={setHandedOverride}
+            onHand={setHandOverride}
           />
         )}
+
+        <CourtPanel
+          mode={courtMode}
+          onMode={(m) => {
+            setCourtMode(m)
+            setCourtTaps([])
+          }}
+          marking={markingCourt}
+          hasCourt={!!courtMap}
+          error={courtError}
+          showCourt={showCourt}
+          onShowCourt={setShowCourt}
+          onStart={startCourt}
+          onCancel={() => {
+            setMarkingCourt(false)
+            setCourtTaps([])
+          }}
+          stats={stats}
+          current={stats?.path[Math.min(stats.path.length - 1, Math.max(0, Math.round(time * ANALYSIS_FPS)))] ?? null}
+          tracked={frames.length > 0}
+        />
 
         <div className="panel">
           <div className="row">

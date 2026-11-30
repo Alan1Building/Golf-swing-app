@@ -1,9 +1,16 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 
-export type Point = { x: number; y: number; visibility?: number }
+/** x and y run 0 to 1 across the video; z is MediaPipe's rough depth, on about the same scale as x. */
+export type Point = { x: number; y: number; z?: number; visibility?: number }
 
-/** One analysed video frame: the time it was taken and the body landmarks found. */
+/** One analysed video frame for one player: the time it was taken and their body landmarks. */
 export type PoseFrame = { t: number; landmarks: Point[] | null }
+
+/** One analysed video frame with every person found in it. */
+export type RawFrame = { t: number; people: Point[][] }
+
+/** Most people we look for in one frame (four players in doubles). */
+export const MAX_PEOPLE = 4
 
 /** How many frames per second the analysis samples. */
 export const ANALYSIS_FPS = 30
@@ -24,7 +31,7 @@ export function loadPoseLandmarker(): Promise<PoseLandmarker> {
       const options = (delegate: 'GPU' | 'CPU') => ({
         baseOptions: { modelAssetPath: `${base}models/pose_landmarker_full.task`, delegate },
         runningMode: 'VIDEO' as const,
-        numPoses: 1,
+        numPoses: MAX_PEOPLE,
         minPoseDetectionConfidence: 0.5,
         minTrackingConfidence: 0.5,
       })
@@ -57,18 +64,18 @@ function seek(video: HTMLVideoElement, t: number): Promise<void> {
 }
 
 /**
- * Steps through the video frame by frame and records the golfer's pose in each.
+ * Steps through the video frame by frame and records every player's pose in each.
  * Runs entirely in the browser; nothing is uploaded.
  */
 export async function analyzeVideo(
   video: HTMLVideoElement,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
-): Promise<PoseFrame[]> {
+): Promise<RawFrame[]> {
   const landmarker = await loadPoseLandmarker()
   const duration = Math.min(video.duration, MAX_ANALYSIS_SECONDS)
   const total = Math.max(1, Math.floor(duration * ANALYSIS_FPS))
-  const frames: PoseFrame[] = []
+  const frames: RawFrame[] = []
   const wasMuted = video.muted
   video.pause()
   video.muted = true
@@ -80,10 +87,9 @@ export async function analyzeVideo(
       await seek(video, t)
       clockMs += 1000 / ANALYSIS_FPS
       const result = landmarker.detectForVideo(video, clockMs)
-      const lm = result.landmarks[0]
       frames.push({
         t,
-        landmarks: lm ? lm.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility })) : null,
+        people: result.landmarks.map((lm) => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility }))),
       })
       if (i % 3 === 0) onProgress((i + 1) / total)
     }
@@ -96,7 +102,7 @@ export async function analyzeVideo(
 }
 
 /** The analysed frame closest to time t. */
-export function frameAt(frames: PoseFrame[], t: number): PoseFrame | null {
+export function frameAt<F extends { t: number }>(frames: F[], t: number): F | null {
   if (frames.length === 0) return null
   const i = Math.round(t * ANALYSIS_FPS)
   return frames[Math.min(Math.max(i, 0), frames.length - 1)]
@@ -105,6 +111,8 @@ export function frameAt(frames: PoseFrame[], t: number): PoseFrame | null {
 // Landmark indices from MediaPipe's pose model.
 export const LM = {
   nose: 0,
+  leftEar: 7,
+  rightEar: 8,
   leftShoulder: 11,
   rightShoulder: 12,
   leftElbow: 13,
@@ -117,6 +125,10 @@ export const LM = {
   rightKnee: 26,
   leftAnkle: 27,
   rightAnkle: 28,
+  leftHeel: 29,
+  rightHeel: 30,
+  leftFootIndex: 31,
+  rightFootIndex: 32,
 } as const
 
 /** Body connections to draw (face points left out to keep the overlay clean). */
@@ -127,8 +139,9 @@ export const BODY_CONNECTIONS: [number, number][] = [
   [27, 31], [28, 32], [27, 29], [28, 30],
 ]
 
-export function handsMidpoint(lm: Point[]): Point {
-  const a = lm[LM.leftWrist]
-  const b = lm[LM.rightWrist]
+/** Where the player stands: midway between the ankles. */
+export function feetMidpoint(lm: Point[]): Point {
+  const a = lm[LM.leftAnkle]
+  const b = lm[LM.rightAnkle]
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 }

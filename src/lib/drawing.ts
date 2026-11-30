@@ -1,4 +1,4 @@
-import { BODY_CONNECTIONS, LM, handsMidpoint, type Point, type PoseFrame } from './pose'
+import { BODY_CONNECTIONS, LM, frameAt, type Point, type PoseFrame } from './pose'
 
 export type Tool = 'none' | 'line' | 'angle' | 'circle'
 
@@ -90,35 +90,10 @@ export function drawPendingPoints(ctx: CanvasRenderingContext2D, points: Point[]
 
 const visible = (p: Point) => (p.visibility ?? 1) > 0.4
 
-export function drawPose(
-  ctx: CanvasRenderingContext2D,
-  frames: PoseFrame[],
-  current: PoseFrame | null,
-  s: Size,
-  showTrail: boolean,
-  trailFrom = 0,
-) {
-  if (showTrail && current) {
-    // Path of the hands from address (or the start of the clip) to now.
-    ctx.strokeStyle = 'rgba(255, 214, 10, 0.9)'
-    ctx.lineWidth = Math.max(2, s.w / 250)
-    ctx.beginPath()
-    let started = false
-    for (const f of frames) {
-      if (f.t > current.t) break
-      if (f.t < trailFrom || !f.landmarks) continue
-      const m = px(handsMidpoint(f.landmarks), s)
-      if (started) ctx.lineTo(m.x, m.y)
-      else ctx.moveTo(m.x, m.y)
-      started = true
-    }
-    ctx.stroke()
-  }
-
-  const lm = current?.landmarks
-  if (!lm) return
-  ctx.lineWidth = Math.max(3, s.w / 200)
-  ctx.strokeStyle = 'rgba(76, 201, 240, 0.95)'
+/** Draws a skeleton. Other players are drawn faintly so the chosen one stands out. */
+function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main: boolean) {
+  ctx.lineWidth = main ? Math.max(3, s.w / 200) : Math.max(2, s.w / 350)
+  ctx.strokeStyle = main ? 'rgba(76, 201, 240, 0.95)' : 'rgba(255, 255, 255, 0.35)'
   ctx.lineCap = 'round'
   for (const [i, j] of BODY_CONNECTIONS) {
     const a = lm[i]
@@ -131,6 +106,7 @@ export function drawPose(
     ctx.lineTo(B.x, B.y)
     ctx.stroke()
   }
+  if (!main) return
   ctx.fillStyle = '#ffffff'
   const r = Math.max(3, s.w / 220)
   const joints = [LM.nose, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
@@ -140,6 +116,78 @@ export function drawPose(
     const q = px(p, s)
     ctx.beginPath()
     ctx.arc(q.x, q.y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+/**
+ * Draws the chosen player's skeleton, faint skeletons for everyone else, and
+ * optionally the path of the paddle hand over the last moment.
+ */
+export function drawPlayers(
+  ctx: CanvasRenderingContext2D,
+  main: PoseFrame[],
+  others: PoseFrame[][],
+  t: number,
+  s: Size,
+  trailHand: number | null,
+) {
+  for (const track of others) {
+    const lm = frameAt(track, t)?.landmarks
+    if (lm) drawSkeleton(ctx, lm, s, false)
+  }
+  if (trailHand !== null) {
+    ctx.strokeStyle = 'rgba(255, 214, 10, 0.9)'
+    ctx.lineWidth = Math.max(2, s.w / 250)
+    ctx.beginPath()
+    let started = false
+    for (const f of main) {
+      if (f.t > t) break
+      if (f.t < t - 0.7 || !f.landmarks) continue
+      const m = px(f.landmarks[trailHand], s)
+      if (started) ctx.lineTo(m.x, m.y)
+      else ctx.moveTo(m.x, m.y)
+      started = true
+    }
+    ctx.stroke()
+  }
+  const lm = frameAt(main, t)?.landmarks
+  if (lm) drawSkeleton(ctx, lm, s, true)
+}
+
+/** Court lines projected onto the video, plus the player's spot on the ground. */
+export function drawCourt(
+  ctx: CanvasRenderingContext2D,
+  lines: [Point, Point][],
+  net: [Point, Point],
+  s: Size,
+  feet: Point | null,
+) {
+  ctx.lineCap = 'round'
+  ctx.lineWidth = Math.max(2, s.w / 400)
+  ctx.strokeStyle = 'rgba(82, 214, 138, 0.85)'
+  for (const [a, b] of lines) {
+    const A = px(a, s)
+    const B = px(b, s)
+    ctx.beginPath()
+    ctx.moveTo(A.x, A.y)
+    ctx.lineTo(B.x, B.y)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'
+  ctx.setLineDash([8, 6])
+  ctx.beginPath()
+  const A = px(net[0], s)
+  const B = px(net[1], s)
+  ctx.moveTo(A.x, A.y)
+  ctx.lineTo(B.x, B.y)
+  ctx.stroke()
+  ctx.setLineDash([])
+  if (feet) {
+    const q = px(feet, s)
+    ctx.fillStyle = 'rgba(255, 214, 10, 0.95)'
+    ctx.beginPath()
+    ctx.ellipse(q.x, q.y, Math.max(6, s.w / 90), Math.max(3, s.w / 220), 0, 0, Math.PI * 2)
     ctx.fill()
   }
 }
