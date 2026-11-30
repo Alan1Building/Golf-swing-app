@@ -8,6 +8,7 @@
  * turn. On every shot the head stays quiet and over the feet.
  */
 import { dist, feet, hips, median, percentile, shoulders, tiltFromVertical, type Body } from '../body'
+import { trunkLean } from '../body3d'
 import type { Check, CheckContext, Metric, Shot } from '../movement'
 import { LM } from '../pose'
 import {
@@ -15,7 +16,6 @@ import {
   backswingEnd,
   frames,
   grade,
-  hipRotation,
   inches,
   isFrontal,
   metric,
@@ -23,7 +23,6 @@ import {
   plural,
   readyRotation,
   shareStatus,
-  shoulderRotation,
   wrap,
 } from './helpers'
 
@@ -45,7 +44,7 @@ function squareWidths(ctx: CheckContext): { sh: number; hp: number } {
 const turnFromWidth = (now: number, square: number) => (Math.acos(Math.min(1, now / (square || 1e-6))) * 180) / Math.PI
 
 export const strokes: Check = (ctx) => {
-  const { bodies, n, L, shots, power, paddleWrist, freeWrist } = ctx
+  const { bodies, n, L, shots, power, paddleWrist, freeWrist, world, shoulderTurn, hipTurn } = ctx
   if (shots.length === 0) return []
   const metrics: Metric[] = []
   // Shots filmed square-on (front or behind) for the checks that need that angle.
@@ -55,7 +54,9 @@ export const strokes: Check = (ctx) => {
   const frontPower = squareOn(power)
   const soft = shots.filter((s) => !s.power)
   const readyRot = readyRotation(ctx)
-  const refRot = readyRot ?? median(bodies.map(shoulderRotation))
+  const refRot = readyRot ?? median(shoulderTurn)
+  // Turns and side bends read from the 3D body work from any angle; without it they need a square-on view.
+  const turnPower = world ? power : frontPower
 
   // ---- Every shot ------------------------------------------------------------
   {
@@ -140,8 +141,8 @@ export const strokes: Check = (ctx) => {
     )
 
     // Ground-up order: hips reach peak turning speed, then shoulders, then the paddle hand.
-    const hipW = angularSpeed(bodies.map(hipRotation))
-    const shW = angularSpeed(bodies.map(shoulderRotation))
+    const hipW = angularSpeed(hipTurn)
+    const shW = angularSpeed(shoulderTurn)
     const order = power.map((s) => {
       const from = Math.max(1, s.frame - frames(0.5))
       const to = Math.min(n - 1, s.frame + 2)
@@ -173,20 +174,38 @@ export const strokes: Check = (ctx) => {
       }),
     )
 
-    if (frontPower.length > 0) {
-      const facing = frontPower
-      const sq = squareWidths(ctx)
+    if (turnPower.length > 0) {
       // Chest turns past hips at the end of the backswing.
-      const sep = median(
-        facing.map((s) => {
-          let end = s.frame
-          for (let i = Math.max(0, s.frame - frames(0.5)); i <= s.frame; i++) {
-            if (shoulderGap(bodies[i]) < shoulderGap(bodies[end])) end = i
-          }
-          const b = bodies[end]
-          return turnFromWidth(shoulderGap(b), sq.sh) - turnFromWidth(hipGap(b), sq.hp)
-        }),
-      )
+      let sep: number
+      if (world) {
+        // On the 3D body: the most the shoulder line turns past the hip line in the half second before contact,
+        // measured from how the two lines sit when ready, in the direction of the backswing.
+        const readyHip = readyRotation(ctx, hipTurn)
+        const offset = readyRot !== null && readyHip !== null ? wrap(readyRot - readyHip) : 0
+        sep = median(
+          turnPower.map((s) => {
+            const away = wrap(shoulderTurn[backswingEnd(ctx, s, refRot)] - refRot)
+            const dir = Math.sign(away) || 1
+            let most = -90
+            for (let i = Math.max(0, s.frame - frames(0.5)); i <= s.frame; i++) {
+              most = Math.max(most, wrap(shoulderTurn[i] - hipTurn[i] - offset) * dir)
+            }
+            return most
+          }),
+        )
+      } else {
+        const sq = squareWidths(ctx)
+        sep = median(
+          turnPower.map((s) => {
+            let end = s.frame
+            for (let i = Math.max(0, s.frame - frames(0.5)); i <= s.frame; i++) {
+              if (shoulderGap(bodies[i]) < shoulderGap(bodies[end])) end = i
+            }
+            const b = bodies[end]
+            return turnFromWidth(shoulderGap(b), sq.sh) - turnFromWidth(hipGap(b), sq.hp)
+          }),
+        )
+      }
       metrics.push(
         metric({
           id: 'chest-past-hips',
@@ -203,8 +222,14 @@ export const strokes: Check = (ctx) => {
         }),
       )
 
-      // Turn rather than lean sideways at contact.
-      const bend = median(facing.map((s) => Math.abs(tiltFromVertical(hips(bodies[s.frame]), shoulders(bodies[s.frame])))))
+      // Turn rather than lean sideways at contact. Square-on, the picture shows the side lean directly;
+      // from other angles it mixes in the forward lean, so those shots are read from the 3D body.
+      const bend = median(
+        turnPower.map((s) => {
+          const b = bodies[s.frame]
+          return Math.abs(world && !isFrontal(b) ? trunkLean(world[s.frame]).side : tiltFromVertical(hips(b), shoulders(b)))
+        }),
+      )
       metrics.push(
         metric({
           id: 'side-bend',
@@ -224,11 +249,11 @@ export const strokes: Check = (ctx) => {
       // Body powers the drive: shoulders back to square or past it by contact.
       if (readyRot !== null) {
         const past = median(
-          facing.map((s) => {
+          turnPower.map((s) => {
             const b = backswingEnd(ctx, s, readyRot)
-            const away = wrap(shoulderRotation(bodies[b]) - readyRot)
+            const away = wrap(shoulderTurn[b] - readyRot)
             const dir = -Math.sign(away) || 1
-            return wrap(shoulderRotation(bodies[s.frame]) - readyRot) * dir
+            return wrap(shoulderTurn[s.frame] - readyRot) * dir
           }),
         )
         metrics.push(
@@ -247,9 +272,11 @@ export const strokes: Check = (ctx) => {
           }),
         )
       }
+    }
 
-      // Free arm leads the turn on forehand power shots.
-      const forehands = facing.filter((s) => {
+    // Free arm leads the turn on forehand power shots, read from the picture square-on.
+    if (frontPower.length > 0) {
+      const forehands = frontPower.filter((s) => {
         const b = bodies[backswingEnd(ctx, s, refRot)]
         const mid = shoulders(b).x
         const paddleSide = Math.sign(b[paddleWrist === LM.rightWrist ? LM.rightShoulder : LM.leftShoulder].x - mid)
@@ -289,8 +316,8 @@ export const strokes: Check = (ctx) => {
     const finish = power.map((s: Shot) => {
       const b = backswingEnd(ctx, s, refRot)
       const after = Math.min(n - 1, s.frame + frames(0.17))
-      const swingDir = Math.sign(wrap(shoulderRotation(bodies[s.frame]) - shoulderRotation(bodies[b]))) || 1
-      const keepsTurning = wrap(shoulderRotation(bodies[after]) - shoulderRotation(bodies[s.frame])) * swingDir >= 5
+      const swingDir = Math.sign(wrap(shoulderTurn[s.frame] - shoulderTurn[b])) || 1
+      const keepsTurning = wrap(shoulderTurn[after] - shoulderTurn[s.frame]) * swingDir >= 5
       const midB = hips(bodies[b]).x
       const midA = hips(bodies[after]).x
       const crosses =
@@ -322,9 +349,9 @@ export const strokes: Check = (ctx) => {
   // ---- Soft shots: stay compact ------------------------------------------------
   if (soft.length > 0) {
     const compact = soft.map((s) => {
-      const win = bodies.slice(Math.max(0, s.frame - frames(0.4)), Math.min(n, s.frame + frames(0.2) + 1))
+      const win = shoulderTurn.slice(Math.max(0, s.frame - frames(0.4)), Math.min(n, s.frame + frames(0.2) + 1))
       // Middle 80% of the range, so single-frame tracking spikes don't count as a turn.
-      const rots = win.map((b) => wrap(shoulderRotation(b) - refRot))
+      const rots = win.map((r) => wrap(r - refRot))
       return percentile(rots, 0.9) - percentile(rots, 0.1) < 45 ? 1 : 0
     })
     const soft2 = shareStatus(compact)

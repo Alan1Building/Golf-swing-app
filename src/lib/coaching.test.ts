@@ -23,6 +23,7 @@ const report = (metrics: Metric[]): MovementReport => ({
   shots: [],
   metrics,
   focus: null,
+  threeD: false,
   warnings: [],
 })
 

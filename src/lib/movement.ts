@@ -10,11 +10,15 @@
  * base; the hips extend when you push off, as in walking and running; knees
  * track over the feet; and you get back to a ready position after every shot.
  *
- * Everything comes from 2D landmarks from one phone camera, so the numbers
- * are estimates. Some checks only make sense from one camera angle and are
- * left out otherwise.
+ * Everything comes from one phone camera, so the numbers are estimates. The
+ * pose model gives each body both as flat landmarks on the picture and as a
+ * 3D skeleton (see body3d.ts). Turns of the hips and chest and side bends
+ * come from the 3D skeleton, so they work from any camera angle; checks that
+ * read the flat picture only run from the angle they need.
  */
 import { dist, hips, median, percentile, prepareFrames, rejectOutliers, torso, validMask, type Body, type P } from './body'
+import { hipYaw, prepareWorld, shoulderYaw } from './body3d'
+import { hipRotation, shoulderRotation } from './checks/helpers'
 import { CHECKS, PRIORITY } from './checks/index'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
 
@@ -59,6 +63,8 @@ export type MovementReport = {
   /** The most useful thing to work on, if anything stands out. */
   focus: Metric | null
   warnings: string[]
+  /** True when the turns and bends were measured on the 3D body. */
+  threeD: boolean
 }
 
 export type MovementOptions = { view?: View; hand?: Hand }
@@ -78,6 +84,8 @@ export type CheckContext = {
   view: View
   /** Frames where the player is set and waiting between shots. */
   ready: Body[]
+  /** Frame indices of `ready`. */
+  readyFrames: number[]
   hasReady: boolean
   /** Paddle-hand speed per frame, torso lengths per second. */
   v: number[]
@@ -95,6 +103,18 @@ export type CheckContext = {
   /** Landmark indices of the paddle wrist and the free (non-paddle) wrist. */
   paddleWrist: number
   freeWrist: number
+  /**
+   * The 3D body for every frame, lined up with `bodies` (see body3d.ts), in
+   * metres. Null for analyses saved before 3D tracking.
+   */
+  world: Body[] | null
+  /**
+   * Turn of the shoulder line and the hip line about the vertical, per frame,
+   * in degrees. From the 3D body when there is one, else from the picture's
+   * rough depth. Compare them with wrap() in helpers.ts.
+   */
+  shoulderTurn: number[]
+  hipTurn: number[]
 }
 
 /**
@@ -180,8 +200,10 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     if (hipSpeed[i] < 1.5) continue
     for (let j = i + 1; j <= Math.min(n - 1, i + Math.round(FPS * 0.3)); j++) braking[j] = true
   }
-  const ready = bodies.filter((_, i) => valid[i] && !nearShot[i] && !braking[i] && v[i] < 3 && hipSpeed[i] < 1.5)
+  const readyFrames = bodies.map((_, i) => i).filter((i) => valid[i] && !nearShot[i] && !braking[i] && v[i] < 3 && hipSpeed[i] < 1.5)
+  const ready = readyFrames.map((i) => bodies[i])
   const hasReady = ready.length >= 10
+  const world = prepareWorld(cleaned)
 
   if (shots.length === 0) {
     warnings.push('No shots found in this clip, so the checks that look at your strokes are left out.')
@@ -200,6 +222,7 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     power,
     view,
     ready,
+    readyFrames,
     hasReady,
     v,
     hipCenters,
@@ -208,6 +231,9 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     forcedView: opts.view !== undefined,
     paddleWrist,
     freeWrist,
+    world,
+    shoulderTurn: world ? world.map(shoulderYaw) : bodies.map(shoulderRotation),
+    hipTurn: world ? world.map(hipYaw) : bodies.map(hipRotation),
   }
   const metrics = CHECKS.flatMap((check) => check(ctx))
 
@@ -215,5 +241,5 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
   const byPriority = [...metrics].sort((a, b) => rank(a.id) - rank(b.id))
   const focus = byPriority.find((m) => m.status === 'work') ?? byPriority.find((m) => m.status === 'ok') ?? null
 
-  return { view, autoView, hand, autoHand, shots, metrics, focus, warnings }
+  return { view, autoView, hand, autoHand, shots, metrics, focus, warnings, threeD: world !== null }
 }

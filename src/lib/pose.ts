@@ -1,18 +1,26 @@
-import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import { FilesetResolver, PoseLandmarker, type Landmark, type NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { LOOK_WIDTH, sampleLook } from './appearance'
 
 /** x and y run 0 to 1 across the video; z is MediaPipe's rough depth, on about the same scale as x. */
 export type Point = { x: number; y: number; z?: number; visibility?: number }
 
-/** One analysed video frame for one player: the time it was taken and their body landmarks. */
-export type PoseFrame = { t: number; landmarks: Point[] | null }
+/**
+ * One analysed video frame for one player: the time it was taken and their
+ * body landmarks. `world` is the same body in 3D, in metres, centred between
+ * the hips (see RawFrame); analyses saved before 3D tracking have none.
+ */
+export type PoseFrame = { t: number; landmarks: Point[] | null; world?: Point[] | null }
 
 /**
  * One analysed video frame with every person found in it, and each person's
  * clothing colours (see appearance.ts) for telling players apart. Analyses
  * saved before colours were sampled have no looks.
+ *
+ * `world` holds each person's body in 3D: metres, origin midway between the
+ * hips, x to the right of the picture, y down and z away from the camera. It
+ * lines up with `people`. Analyses saved before 3D tracking have none.
  */
-export type RawFrame = { t: number; people: Point[][]; looks?: number[][] }
+export type RawFrame = { t: number; people: Point[][]; world?: Point[][]; looks?: number[][] }
 
 /** Most people we look for in one frame (four players in doubles). */
 export const MAX_PEOPLE = 4
@@ -21,6 +29,15 @@ export const MAX_PEOPLE = 4
 export const ANALYSIS_FPS = 30
 /** Longest stretch of video we analyse, to keep phones responsive. */
 export const MAX_ANALYSIS_SECONDS = 30
+
+/**
+ * Pose models, both from Google's MediaPipe (Apache 2.0) and served by this
+ * site. The heavy model is the most accurate MediaPipe makes; the full model
+ * is the fallback where the heavy one won't load. Both give every body as
+ * points on the picture and as a 3D skeleton. scripts/fetch-models.mjs
+ * downloads the heavy model at build time.
+ */
+const POSE_MODELS = ['pose_landmarker_heavy.task', 'pose_landmarker_full.task']
 
 let landmarkerPromise: Promise<PoseLandmarker> | null = null
 // detectForVideo needs strictly increasing timestamps for the life of the
@@ -33,18 +50,24 @@ export function loadPoseLandmarker(): Promise<PoseLandmarker> {
   if (!landmarkerPromise) {
     landmarkerPromise = (async () => {
       const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe/wasm`)
-      const options = (delegate: 'GPU' | 'CPU') => ({
-        baseOptions: { modelAssetPath: `${base}models/pose_landmarker_full.task`, delegate },
+      const options = (model: string, delegate: 'GPU' | 'CPU') => ({
+        baseOptions: { modelAssetPath: `${base}models/${model}`, delegate },
         runningMode: 'VIDEO' as const,
         numPoses: MAX_PEOPLE,
         minPoseDetectionConfidence: 0.5,
         minTrackingConfidence: 0.5,
       })
-      try {
-        return await PoseLandmarker.createFromOptions(fileset, options('GPU'))
-      } catch {
-        return await PoseLandmarker.createFromOptions(fileset, options('CPU'))
+      let lastError: unknown
+      for (const model of POSE_MODELS) {
+        for (const delegate of ['GPU', 'CPU'] as const) {
+          try {
+            return await PoseLandmarker.createFromOptions(fileset, options(model, delegate))
+          } catch (err) {
+            lastError = err
+          }
+        }
       }
+      throw lastError
     })()
     landmarkerPromise.catch(() => {
       landmarkerPromise = null
@@ -52,6 +75,9 @@ export function loadPoseLandmarker(): Promise<PoseLandmarker> {
   }
   return landmarkerPromise
 }
+
+const flat = (lm: NormalizedLandmark[]): Point[] => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility }))
+const solid = (lm: Landmark[]): Point[] => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility }))
 
 function seek(video: HTMLVideoElement, t: number): Promise<void> {
   return new Promise((resolve) => {
@@ -106,7 +132,8 @@ export async function analyzeVideo(
       await seek(video, start + t)
       clockMs += 1000 / ANALYSIS_FPS
       const result = landmarker.detectForVideo(video, clockMs)
-      const people = result.landmarks.map((lm) => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })))
+      const people = result.landmarks.map(flat)
+      const world = result.worldLandmarks.map(solid)
       let looks: number[][] | undefined
       if (ctx && people.length) {
         try {
@@ -117,7 +144,7 @@ export async function analyzeVideo(
           // Colours are a help, not a need: track on position alone if the frame can't be read.
         }
       }
-      frames.push(looks ? { t, people, looks } : { t, people })
+      frames.push(looks ? { t, people, world, looks } : { t, people, world })
       if (i % 3 === 0) onProgress((i + 1) / total)
     }
   } finally {
