@@ -14,6 +14,8 @@ export type Workspace = {
   step: (pane: number, frames: number) => void
   /** Seek a pane to just before its next (1) or previous (-1) shot. */
   jumpShot: (pane: number, dir: 1 | -1) => void
+  /** Show a clip in the tools, playhead at a source time (from the session summary). */
+  openAt: (clipId: string, t: number) => void
   addFiles: (files: FileList | File[] | null | undefined) => void
   pickFiles: () => void
   removeClip: (id: string) => void

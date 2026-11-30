@@ -217,7 +217,7 @@ function SequenceFigure({ report, want }: { report: MovementReport; want: 'probl
   )
 }
 
-function FixCard({ fix, label, report }: { fix: Fix; label: string; report: MovementReport }) {
+export function FixCard({ fix, label, report }: { fix: Fix; label: string; report: MovementReport }) {
   const { title, cue, why } = fix.coaching
   return (
     <li className="focus fix">

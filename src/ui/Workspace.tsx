@@ -1,4 +1,4 @@
-import { CircleHelp, Columns2, LayoutGrid, Plus, ShieldCheck, Square } from 'lucide-react'
+import { CircleHelp, Columns2, LayoutGrid, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Square } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDerived } from './analysis'
 import { useWorkspace } from './context'
@@ -6,6 +6,7 @@ import Guide from './Guide'
 import { shouldAutoOpen } from './guide'
 import LibraryPanel from './LibraryPanel'
 import type { Layout } from './model'
+import SessionView from './SessionView'
 import StageArt from './StageArt'
 import wordmark from '../assets/brand/paideia-kinesis-b-chrome.svg'
 import SummaryBar from './SummaryBar'
@@ -54,13 +55,25 @@ function TopBar({ onGuide }: { onGuide: () => void }) {
           <small>Beta</small>
         </span>
       </div>
-      <div className="seg layout-seg" role="radiogroup" aria-label="Screen layout">
+      <div className="top-mid">
+      <div className="seg screen-seg" role="radiogroup" aria-label="Summary or tools">
+        <button className={state.screen === 'session' ? 'on' : ''} role="radio" aria-checked={state.screen === 'session'} onClick={() => dispatch({ type: 'set', patch: { screen: 'session' } })}>
+          <Sparkles size={15} />
+          <span>Session</span>
+        </button>
+        <button className={state.screen === 'tools' ? 'on' : ''} role="radio" aria-checked={state.screen === 'tools'} onClick={() => dispatch({ type: 'set', patch: { screen: 'tools' } })}>
+          <SlidersHorizontal size={15} />
+          <span>Tools</span>
+        </button>
+      </div>
+      <div className={state.screen === 'session' ? 'seg layout-seg off' : 'seg layout-seg'} role="radiogroup" aria-label="Screen layout">
         {LAYOUTS.map(([l, icon, label]) => (
           <button key={l} className={state.layout === l ? 'on' : ''} onClick={() => dispatch({ type: 'set', patch: { layout: l } })} role="radio" aria-checked={state.layout === l} title={`${label} (${l})`}>
             {icon}
             <span>{label}</span>
           </button>
         ))}
+      </div>
       </div>
       <div className="top-right">
         <span className="device-chip" title="Videos and analysis never leave this device">
@@ -154,7 +167,7 @@ export default function Workspace() {
   return (
     <div className="ws">
       <TopBar onGuide={() => setGuide(true)} />
-      <div className="ws-main">
+      <div className={state.screen === 'session' ? 'ws-main on-session' : 'ws-main'}>
         <Rail />
         <ToolsPanel />
         <div className="center" ref={centerRef}>
@@ -170,6 +183,7 @@ export default function Workspace() {
           </div>
           <SummaryBar fitHeight={fitHeight} />
         </div>
+        {state.screen === 'session' && <SessionView />}
         <LibraryPanel />
       </div>
       {guide && <Guide onClose={() => setGuide(false)} />}
