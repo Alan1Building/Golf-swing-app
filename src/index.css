@@ -1086,8 +1086,13 @@ kbd {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .pane.empty {
-  background: rgba(7, 8, 26, 0.28);
+  /* No frosting while empty, so the background art shows through clearly, with a soft
+     shade behind the words so they stay easy to read over it. */
+  background:
+    radial-gradient(48% 40% at 50% 60%, rgba(7, 8, 26, 0.5) 0%, rgba(7, 8, 26, 0.38) 40%, rgba(7, 8, 26, 0.14) 75%, rgba(7, 8, 26, 0) 100%),
+    rgba(7, 8, 26, 0.2);
   border-style: dashed;
+  backdrop-filter: none;
 }
 .pane.active {
   border-color: rgba(146, 148, 255, 0.85);
@@ -2490,6 +2495,11 @@ kbd {
 }
 @media (max-width: 960px) {
   .panel-art {
+    display: none;
+  }
+  /* The tall phone stage crops the art to its middle, which would leave the sport
+     silhouettes half cut off and oversized, so the phone keeps the plain landscape. */
+  .stage-art .sport {
     display: none;
   }
 }

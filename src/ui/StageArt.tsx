@@ -7,10 +7,18 @@
 
 // Ridge lines, shared by the mountain fills and the light along their crests.
 const FAR = 'M0 560 L70 540 L130 556 L210 500 L270 528 L340 470 L410 520 L480 498 L560 540 L650 500 L740 452 L800 486 L880 430 L960 488 L1040 462 L1120 500 L1200 480'
-const NEAR = 'M0 622 L80 598 L140 612 L230 562 L300 600 L380 556 L450 600 L520 584 L600 630 L690 590 L770 548 L830 578 L920 532 L1000 590 L1080 568 L1200 620'
+const NEAR = 'M0 622 L80 598 L140 612 L200 590 L320 590 L380 556 L450 600 L520 584 L600 630 L690 590 L770 548 L830 578 L920 532 L1000 590 L1080 568 L1200 620'
 
 // A four-pointed glint of light.
 const SPARK = 'M0 -7 C0.6 -1.6 1.6 -0.6 7 0 C1.6 0.6 0.6 1.6 0 7 C-0.6 1.6 -1.6 0.6 -7 0 C-1.6 -0.6 -0.6 -1.6 0 -7 Z'
+
+// Sport silhouettes set into the landscape, faint like a splash illustration:
+// a pickleball net in the left valley with a ball on a lob, a golf flag on a
+// far summit, and a basketball hoop on the right-hand ridge.
+const COURT = { x: 260, y: 590 } // on the flat stretch of the near range
+const NET_MESH = Array.from({ length: 13 }, (_, i) => -36 + i * 6)
+const HOOP_AT = { x: 940, y: 547 } // on the right-hand ridge
+const FLAG_AT = { x: 650, y: 500 } // a far summit
 
 const STARS: [number, number, number][] = [
   [140, 120, 1.2],
@@ -129,6 +137,14 @@ export default function StageArt() {
           <stop offset="0.6" stopColor="#d9d3ec" stopOpacity="0.55" />
           <stop offset="1" stopColor="#c0bfff" stopOpacity="0.15" />
         </linearGradient>
+        <linearGradient id="sa-flag" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#f3dca4" stopOpacity="0.42" />
+          <stop offset="1" stopColor="#dcb86c" stopOpacity="0.16" />
+        </linearGradient>
+        <radialGradient id="sa-ball" cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#c9c4f4" stopOpacity="0.7" />
+        </radialGradient>
         <radialGradient id="sa-star" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#f3f0fa" stopOpacity="0.5" />
           <stop offset="1" stopColor="#f3f0fa" stopOpacity="0" />
@@ -164,6 +180,13 @@ export default function StageArt() {
       {/* Far mountains, pale with distance, moonlight on the crest */}
       <path d={`${FAR} L1200 700 L0 700 Z`} fill="url(#sa-far)" />
       <path d={FAR} fill="none" stroke="url(#sa-rim)" strokeWidth="0.8" strokeLinejoin="round" opacity="0.5" />
+
+      {/* Golf: a flag on a far summit */}
+      <g className="sport" opacity="0.75" transform={`translate(${FLAG_AT.x} ${FLAG_AT.y})`}>
+        <path d="M0 1 V-46" stroke="#e6e1fa" strokeWidth="0.9" strokeLinecap="round" opacity="0.7" />
+        <path d="M0 -45 C 9 -48, 17 -42, 28 -45 L 28 -31 C 17 -28, 9 -34, 0 -31 Z" fill="url(#sa-flag)" stroke="#f7e4b2" strokeWidth="0.8" strokeLinejoin="round" filter="url(#sa-glow)" />
+        <circle cx="0" cy="-47" r="1.2" fill="#f3dca4" />
+      </g>
 
       {/* Mist drifting in front of the far range gives the valley depth */}
       <ellipse cx="560" cy="600" rx="720" ry="70" fill="url(#sa-mist)" opacity="0.8" />
@@ -201,6 +224,42 @@ export default function StageArt() {
       {/* Near mountains: dark silhouettes, with moonlight along the crest */}
       <path d={`${NEAR} L1200 700 L0 700 Z`} fill="url(#sa-near)" />
       <path d={NEAR} fill="none" stroke="url(#sa-rim)" strokeWidth="1" strokeLinejoin="round" />
+
+      {/* Pickleball: a net on the flat stretch, and a ball on a lob over it */}
+      <g className="sport" transform={`translate(${COURT.x} ${COURT.y})`}>
+        <g opacity="0.5" stroke="#e6e1fa" fill="none" strokeLinecap="round">
+          <path d="M-40 0 V-20 M40 0 V-20" strokeWidth="1" />
+          <path d={NET_MESH.map((x) => `M${x} ${r1(-17 + Math.sin(((x + 40) / 80) * Math.PI) * 2)} V-5`).join(' ')} strokeWidth="0.45" opacity="0.7" />
+          <path d="M-40 -11 Q 0 -9 40 -11" strokeWidth="0.45" opacity="0.7" />
+          <path d="M-40 -19 Q 0 -15 40 -19" stroke="#f3dca4" strokeWidth="1" />
+        </g>
+        <path d="M-96 -4 Q 0 -72 96 -4" fill="none" stroke="#f3dca4" strokeWidth="0.8" strokeDasharray="1.5 6" strokeLinecap="round" opacity="0.45" />
+        <g opacity="0.6" transform="translate(-6 -37)">
+          <circle r="5.5" fill="url(#sa-ball)" />
+          <g fill="#3a3a8e" opacity="0.45">
+            <circle cx="0" cy="0" r="0.9" />
+            <circle cx="-2.7" cy="-1.9" r="0.8" />
+            <circle cx="2.6" cy="-2" r="0.8" />
+            <circle cx="2.9" cy="1.9" r="0.8" />
+            <circle cx="-2.6" cy="2.2" r="0.8" />
+            <circle cx="0.2" cy="-3.9" r="0.65" />
+          </g>
+        </g>
+      </g>
+
+      {/* Basketball: a hoop standing on the right-hand ridge */}
+      <g className="sport" opacity="0.4" strokeLinecap="round" strokeLinejoin="round" fill="none" transform={`translate(${HOOP_AT.x} ${HOOP_AT.y})`}>
+        <path d="M0 0 V-70" stroke="#e6e1fa" strokeWidth="1.3" />
+        <rect x="-30" y="-108" width="60" height="38" rx="2" fill="#1b1c58" fillOpacity="0.55" stroke="#e6e1fa" strokeWidth="0.9" />
+        <rect x="-11" y="-92" width="22" height="15" stroke="#e6e1fa" strokeWidth="0.6" opacity="0.8" />
+        <path
+          d="M-12 -72 L-7.5 -55 M-4 -71.5 L-2.7 -54 M4 -71.5 L2.7 -54 M12 -72 L7.5 -55 M-9.6 -63 H9.6 M-7.5 -55 H7.5"
+          stroke="#e6e1fa"
+          strokeWidth="0.5"
+          opacity="0.8"
+        />
+        <ellipse cx="0" cy="-72" rx="12.5" ry="2.8" stroke="#f3dca4" strokeWidth="1.1" />
+      </g>
     </svg>
   )
 }
