@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronUp, LoaderCircle, Sparkles, Target } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LoaderCircle, Sparkles, Target } from 'lucide-react'
 import { useRef, useState, type CSSProperties } from 'react'
-import type { Group, Metric, MovementReport, Status } from '../lib/movement'
+import { sessionFocus, type Fix } from '../lib/coaching'
+import type { Group, MovementReport, Status } from '../lib/movement'
 import { useDerived } from './analysis'
 import { useWorkspace } from './context'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, type SummaryTab } from './model'
@@ -10,7 +11,7 @@ const GROUPS: Group[] = ['Flow', 'Power from the ground up', 'Posture', 'Base an
 const RANK: Record<Status, number> = { work: 0, ok: 1, good: 2 }
 
 const TABS: [SummaryTab, string][] = [
-  ['summary', 'Summary'],
+  ['summary', 'Your focus'],
   ['compare', 'Compare'],
   ['report', 'Full report'],
 ]
@@ -153,90 +154,108 @@ function PaneSummary({ index, full }: { index: number; full: boolean }) {
 }
 
 function Overview({ report, stale }: { report: MovementReport; stale: boolean }) {
+  const { dispatch } = useWorkspace()
+  const focus = sessionFocus(report)
   const c = counts(report)
-  const total = c.good + c.ok + c.work || 1
-  const top = [...report.metrics].sort((x, y) => RANK[x.status] - RANK[y.status]).slice(0, 3)
   return (
-    <div className="overview">
-      <div className="score">
-        <div className="score-bar" aria-hidden>
-          <span className="good" style={{ flex: c.good / total }} />
-          <span className="ok" style={{ flex: c.ok / total }} />
-          <span className="work" style={{ flex: c.work / total }} />
-        </div>
-        <div className="score-legend">
-          <span className="good">{c.good} good</span>
-          <span className="ok">{c.ok} close</span>
-          <span className="work">{c.work} to work on</span>
-          {stale && <span className="stale">Trim changed</span>}
-        </div>
+    <div className="coach">
+      <div className="coach-head">
+        <h4 className="coach-headline">{focus.headline}</h4>
+        {stale && <span className="stale">Trim changed</span>}
       </div>
-      {report.focus && (
-        <div className={`focus ${report.focus.status}`}>
-          <span className="focus-label">
-            <Target size={13} /> Biggest opportunity
-          </span>
-          <strong>{report.focus.label}</strong>
-          <p>{report.focus.feedback}</p>
-        </div>
+      {focus.fixes.length > 0 && (
+        <ol className={`fixes n${focus.fixes.length}`}>
+          {focus.fixes.map((f, k) => (
+            <FixCard key={f.metric.id} fix={f} label={focus.polish ? 'To polish' : focus.fixes.length > 1 ? `Focus ${k + 1}` : 'Your focus'} />
+          ))}
+        </ol>
       )}
-      <ul className="mini-metrics">
-        {top.map((m) => (
-          <MiniMetric key={m.id} m={m} />
-        ))}
-      </ul>
+      {focus.strength && (
+        <p className="keep good">
+          <span className="dot" aria-hidden />
+          <span>
+            <b>Keep doing this:</b> {focus.strength.text}
+          </span>
+        </p>
+      )}
       {report.warnings.map((w) => (
         <p key={w} className="note warn">
           {w}
         </p>
       ))}
+      <button
+        className="see-all"
+        onClick={(e) => {
+          e.stopPropagation()
+          dispatch({ type: 'set', patch: { summary: 'report' } })
+        }}
+      >
+        <span>See all {report.metrics.length} checks</span>
+        <span className="see-all-counts">
+          {c.good} good · {c.ok} close · {c.work} to work on
+        </span>
+        <ChevronRight size={15} aria-hidden />
+      </button>
     </div>
   )
 }
 
-function MiniMetric({ m }: { m: Metric }) {
+function FixCard({ fix, label }: { fix: Fix; label: string }) {
+  const { title, cue, why } = fix.coaching
   return (
-    <li className={m.status} title={m.feedback}>
-      <span className="dot" />
-      <span className="mm-label">{m.label}</span>
-      <span className="mm-badge">{STATUS_LABEL[m.status]}</span>
-      <span className="mm-value">{m.display}</span>
+    <li className="focus fix">
+      <span className="focus-label">
+        <Target size={13} /> {label}
+      </span>
+      <strong>{title}</strong>
+      <p className="fix-cue">{cue}</p>
+      {why && <p className="fix-why">{why}</p>}
     </li>
   )
 }
 
 function FullReport({ report }: { report: MovementReport }) {
+  const { dispatch } = useWorkspace()
+  const focus = sessionFocus(report)
+  const focusIndex = (id: string) => focus.fixes.findIndex((f) => f.metric.id === id)
   return (
     <div className="full-report">
-      {report.focus && (
-        <div className={`focus ${report.focus.status}`}>
-          <span className="focus-label">
-            <Target size={13} /> Biggest opportunity
-          </span>
-          <strong>{report.focus.label}</strong>
-          <p>{report.focus.feedback}</p>
-        </div>
-      )}
+      <div className="report-head">
+        <button
+          className="back-link"
+          onClick={(e) => {
+            e.stopPropagation()
+            dispatch({ type: 'set', patch: { summary: 'summary' } })
+          }}
+        >
+          <ChevronLeft size={15} aria-hidden /> Back to your focus
+        </button>
+        <span className="report-count">{report.metrics.length} checks</span>
+      </div>
       {GROUPS.map((g) => {
-        const items = report.metrics.filter((m) => m.group === g)
+        const items = report.metrics.filter((m) => m.group === g).sort((a, b) => RANK[a.status] - RANK[b.status])
         if (!items.length) return null
         return (
           <div key={g} className="metric-group">
             <h5>{g}</h5>
             <ul className="metrics">
-              {items.map((m) => (
-                <li key={m.id} className={m.status}>
-                  <div className="metric-head">
-                    <span className="dot" aria-hidden />
-                    <span className="metric-label">{m.label}</span>
-                    <span className="metric-value">{m.display}</span>
-                  </div>
-                  <div className="metric-sub">
-                    <span className="badge">{STATUS_LABEL[m.status]}</span> Target: {m.target}
-                  </div>
-                  <p>{m.feedback}</p>
-                </li>
-              ))}
+              {items.map((m) => {
+                const k = focusIndex(m.id)
+                return (
+                  <li key={m.id} className={k >= 0 ? `${m.status} in-focus` : m.status}>
+                    <div className="metric-head">
+                      <span className="dot" aria-hidden />
+                      <span className="metric-label">{m.label}</span>
+                      {k >= 0 && <span className="focus-tag">{focus.polish ? 'To polish' : focus.fixes.length > 1 ? `Focus ${k + 1}` : 'Your focus'}</span>}
+                      <span className="metric-value">{m.display}</span>
+                    </div>
+                    <div className="metric-sub">
+                      <span className="badge">{STATUS_LABEL[m.status]}</span> Target: {m.target}
+                    </div>
+                    <p>{m.feedback}</p>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )

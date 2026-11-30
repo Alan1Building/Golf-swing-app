@@ -1790,72 +1790,113 @@ kbd {
 .sum-col {
   container-type: inline-size;
 }
-.overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'score' 'focus' 'list' 'warn';
+/* The focus view: a headline, one or two coaching cards, one strength, and the way into the full report. */
+.coach {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
-/* Wide columns put the focus card and the top measures side by side. */
+.coach-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.coach-headline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: var(--pearl);
+}
+.coach .stale {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.fixes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+/* Wide columns put two focus cards side by side. */
 @container (min-width: 520px) {
-  .overview {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-areas:
-      'score score'
-      'focus list'
-      'warn warn';
+  .fixes.n2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.score {
-  grid-area: score;
+.fix .fix-cue {
+  color: var(--text);
 }
-.score-bar {
+.fix .fix-why {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.keep {
   display: flex;
-  gap: 3px;
-  height: 7px;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
 }
-.score-bar span {
-  border-radius: 999px;
-  min-width: 0;
+.keep .dot {
+  transform: translateY(-1px);
 }
-.score-bar .good {
-  background: var(--good);
-}
-.score-bar .ok {
-  background: var(--ok);
-}
-.score-bar .work {
-  background: var(--work);
-}
-.score-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 7px;
-  font-size: 11.5px;
-  font-weight: 560;
-}
-.score-legend .good {
+.keep b {
+  font-weight: 620;
   color: var(--good);
 }
-.score-legend .ok {
-  color: var(--ok);
+.see-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, #1f2254, #1a1c4a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
 }
-.score-legend .work {
-  color: var(--work);
+.see-all:hover {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
 }
-.score-legend .stale {
+.see-all-counts {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--text-3);
+  text-align: right;
+}
+.see-all svg {
+  flex: none;
   margin-left: auto;
+  color: var(--gold);
 }
-.overview .focus {
-  grid-area: focus;
-}
-.overview .mini-metrics {
-  grid-area: list;
-}
-.overview .note {
-  grid-area: warn;
+/* The status counts only show where they fit on one line. */
+@container (min-width: 360px) {
+  .see-all-counts {
+    display: block;
+  }
+  .see-all svg {
+    margin-left: 0;
+  }
 }
 
 .focus {
@@ -1894,65 +1935,7 @@ kbd {
   line-height: 1.5;
   color: var(--text-2);
 }
-.overview .focus p {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
-.mini-metrics {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.mini-metrics li {
-  display: grid;
-  grid-template-columns: 7px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 9px;
-  row-gap: 2px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #1f2254, #1a1c4a);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  font-size: 12.5px;
-  min-width: 0;
-}
-.mm-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 580;
-}
-.mm-badge {
-  font-size: 10.5px;
-  font-weight: 650;
-  color: var(--text-3);
-}
-.good .mm-badge {
-  color: var(--good);
-}
-.ok .mm-badge {
-  color: var(--ok);
-}
-.work .mm-badge {
-  color: var(--work);
-}
-.mm-value {
-  grid-column: 2 / -1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
 .dot {
   flex: none;
   width: 7px;
@@ -1981,6 +1964,42 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 2px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--peri-2);
+}
+.back-link:hover {
+  color: var(--text);
+}
+.report-count {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.metrics li.in-focus {
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.focus-tag {
+  flex: none;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--gold-2);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
 }
 .metric-group h5 {
   margin: 6px 0 6px;
@@ -2484,17 +2503,17 @@ kbd {
   .sum-cols.n4 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .overview,
-  .sum-cols.n1 .overview {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'score' 'focus' 'list' 'warn';
-  }
 }
 
-/* Four panes: keep each summary to the essentials. */
-.sum-cols.n4 .focus p,
-.sum-cols.n4 .mini-metrics li:nth-child(n + 3) {
+/* Four panes: keep each summary to the essentials, the fix titles and the way into the full report. */
+.sum-cols.n4 .fix .fix-cue,
+.sum-cols.n4 .fix .fix-why,
+.sum-cols.n4 .keep,
+.sum-cols.n4 .note {
   display: none;
+}
+.sum-cols.n4 .coach-headline {
+  font-size: 14px;
 }
 .sum-cols.n4 .sum-col {
   padding: 10px;

@@ -75,3 +75,7 @@ Pelvic tilt, spinal curvature, lower versus upper back rotation, arch height, fa
 | Force passing along fascial lines | Claimed by some schools | Lines are continuous in anatomy; force transfer in athletes is unproven |
 
 App feedback describes what a player should feel and do in performance terms. It makes no injury or pain claims.
+
+## How feedback is shown
+
+A session leads with one or two fixes, not every measure. `src/lib/coaching.ts` picks them: measures marked "work on", most important first (the order in `PRIORITY`), with the second fix from a different group where possible so the two don't repeat each other. When nothing needs work, the top "close" measure becomes a single polish tip. One measure that is going well is shown as something to keep. Every check has coaching copy there: a short instruction, what to do or feel, and why it helps, in everyday words with no numbers. The full report, one tap away, keeps every measure with its target and value.
