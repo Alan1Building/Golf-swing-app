@@ -276,6 +276,42 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     }
   }, [state.clips, videos, group])
 
+  const openAt = useCallback((clipId: string, t: number) => {
+    const s = stateRef.current
+    let pane = s.panes.slice(0, s.layout).findIndex((p) => p.clipId === clipId)
+    if (pane < 0) {
+      pane = s.active
+      dispatch({ type: 'assign', pane, clipId })
+    }
+    dispatch({ type: 'set', patch: { active: pane, screen: 'tools', mode: 'shots' } })
+    // Seek once the pane's video has loaded this clip's source.
+    const until = performance.now() + 5000
+    const tryIt = () => {
+      const st = stateRef.current
+      const clip = st.clips.find((c) => c.id === clipId)
+      const src = clip ? st.sources[clip.sourceId] : null
+      const v = videosRef.current[pane]
+      if (clip && src && v && st.panes[pane].clipId === clipId && v.src === src.url && v.readyState >= 1) {
+        v.pause()
+        v.currentTime = Math.min(Math.max(t, clip.start), clip.end)
+        return
+      }
+      if (performance.now() < until) requestAnimationFrame(tryIt)
+    }
+    requestAnimationFrame(tryIt)
+  }, [])
+
+  // Land on the session summary when the analyses running finish.
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    // A restore from this device shows as running at full progress; only real runs count.
+    const busy = state.clips.some((c) => c.analysis.status === 'queued' || (c.analysis.status === 'running' && c.analysis.progress < 1))
+    if (wasBusy.current && !busy && state.clips.some((c) => c.analysis.status === 'done' && c.analysis.raw.length > 0)) {
+      dispatch({ type: 'set', patch: { screen: 'session' } })
+    }
+    wasBusy.current = busy
+  }, [state.clips])
+
   // ---- Analysis -----------------------------------------------------------------
   const analyze = useCallback(
     (pane: number) => {
@@ -313,6 +349,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       seek,
       step,
       jumpShot,
+      openAt,
       addFiles: (f) => void addFiles(f),
       pickFiles: () => inputRef.current?.click(),
       removeClip,
@@ -325,7 +362,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       activeClip,
       persistent,
     }),
-    [state, videos, setVideo, toggle, pause, seek, step, jumpShot, addFiles, removeClip, analyze, analyzeAll, cancel, clipAt, sourceOf, activePane, activeClip, persistent],
+    [state, videos, setVideo, toggle, pause, seek, step, jumpShot, openAt, addFiles, removeClip, analyze, analyzeAll, cancel, clipAt, sourceOf, activePane, activeClip, persistent],
   )
 
   return (

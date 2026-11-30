@@ -117,11 +117,16 @@ export type State = {
   mode: ToolMode
   /** Which view the summary bar shows. */
   summary: SummaryTab
+  /** The session summary, or the workspace with its tools. */
+  screen: Screen
   /** Who "you" are, once picked; null until then. Kept on this device. */
   me: Me | null
   /** The pane showing "Which one is you?", if any. */
   picking: number | null
 }
+
+/** 'session' is the summary people land on after an analysis; 'tools' is the workspace. */
+export type Screen = 'session' | 'tools'
 
 export type SummaryTab = 'summary' | 'compare' | 'report'
 
@@ -181,6 +186,7 @@ export function initialState(): State {
     skipDead: false,
     mode: 'trim',
     summary: 'summary',
+    screen: 'tools',
     me: null,
     picking: null,
   }
@@ -197,7 +203,7 @@ export type Action =
   | { type: 'split'; id: string; at: number }
   | { type: 'duplicate'; id: string }
   | { type: 'patchPane'; pane: number; overlays: Partial<Overlays> }
-  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'skipDead' | 'mode' | 'summary' | 'picking'>> }
+  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'skipDead' | 'mode' | 'summary' | 'picking' | 'screen'>> }
   /**
    * "This is me": remember who the player is and follow them in every clip.
    * `clipId` and `player` say where they tapped. Null forgets the pick.
@@ -243,7 +249,9 @@ export function reducer(state: State, action: Action): State {
         const want = action.panes?.[i]
         return want && ids.has(want) && !p.clipId ? { ...p, clipId: want } : p
       })
-      return { ...state, sources, clips, panes, layout: action.layout ?? state.layout }
+      // Coming back to analysed clips opens on their session summary.
+      const analysed = state.clips.length === 0 && action.clips.some((c) => c.analysis.status === 'stored' || c.analysis.status === 'done')
+      return { ...state, sources, clips, panes, layout: action.layout ?? state.layout, screen: analysed ? 'session' : state.screen }
     }
     case 'addClips': {
       const sources = { ...state.sources }
