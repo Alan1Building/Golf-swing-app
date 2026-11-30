@@ -80,9 +80,9 @@ export default function MovementReportPanel({ report, onJump, onView, onHand }: 
         )
       })}
       <p className="hint">
-        Measured from one camera in 2D, so treat numbers as estimates. Filmed from behind or in front, we check your
-        base, knees and balance; filmed side-on, we check posture, knee bend and hip extension. ● marks power shots and
-        ○ soft shots.
+        Measured from one camera in 2D, so treat numbers as estimates and look at trends over several clips. Filmed
+        from behind or in front, we check your base, knees, turn and head; filmed side-on, we check posture, weight,
+        lean and push-off. ● marks power shots and ○ soft shots.
       </p>
     </section>
   )

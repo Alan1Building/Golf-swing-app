@@ -164,3 +164,68 @@ describe('tracks', () => {
     expect(tracks[1].frames[10].landmarks![LM.nose].x).toBeLessThan(0.35)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Side-on player facing +x, standing still in a ready position.
+
+function sidePose({ kneeBend = 30, trunkLean = 15, hipBack = 0, headForward = 0 } = {}): Point[] {
+  const lm: Point[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1 }))
+  const rad = (d: number) => (d * Math.PI) / 180
+  const shin = 0.17
+  const thigh = 0.17
+  const ankle = { x: 0.5, y: 0.92 }
+  // Shins tilt forward by half the knee bend, thighs back by the other half.
+  const knee = { x: ankle.x + shin * Math.sin(rad(kneeBend / 2)), y: ankle.y - shin * Math.cos(rad(kneeBend / 2)) }
+  const hip = { x: knee.x - thigh * Math.sin(rad(kneeBend / 2)) - hipBack, y: knee.y - thigh * Math.cos(rad(kneeBend / 2)) }
+  const sh = { x: hip.x + 0.25 * Math.sin(rad(trunkLean)), y: hip.y - 0.25 * Math.cos(rad(trunkLean)) }
+  const set = (k: number, p: { x: number; y: number }, dx = 0) => (lm[k] = { x: p.x + dx, y: p.y, z: 0, visibility: 1 })
+  for (const [l, r, p] of [
+    [LM.leftAnkle, LM.rightAnkle, ankle],
+    [LM.leftKnee, LM.rightKnee, knee],
+    [LM.leftHip, LM.rightHip, hip],
+    [LM.leftShoulder, LM.rightShoulder, sh],
+  ] as const) {
+    set(l, p, 0.01)
+    set(r, p, -0.01)
+  }
+  set(LM.leftHeel, { x: ankle.x - 0.03, y: 0.94 })
+  set(LM.rightHeel, { x: ankle.x - 0.03, y: 0.94 })
+  set(LM.leftFootIndex, { x: ankle.x + 0.09, y: 0.94 })
+  set(LM.rightFootIndex, { x: ankle.x + 0.09, y: 0.94 })
+  set(LM.leftEar, { x: sh.x + headForward, y: sh.y - 0.08 })
+  set(LM.rightEar, { x: sh.x + headForward, y: sh.y - 0.08 })
+  set(LM.nose, { x: sh.x + headForward + 0.03, y: sh.y - 0.07 })
+  set(LM.leftWrist, { x: hip.x + 0.08, y: hip.y - 0.05 })
+  set(LM.rightWrist, { x: hip.x + 0.08, y: hip.y - 0.05 })
+  set(LM.leftElbow, { x: sh.x + 0.04, y: sh.y + 0.12 })
+  set(LM.rightElbow, { x: sh.x + 0.04, y: sh.y + 0.12 })
+  return lm
+}
+
+const standStill = (pose: Point[]): PoseFrame[] =>
+  Array.from({ length: 60 }, (_, i) => ({ t: i / ANALYSIS_FPS, landmarks: pose }))
+
+describe('side-on ready position', () => {
+  it('reads an athletic stance as good', () => {
+    const r = analyzeMovement(standStill(sidePose({ kneeBend: 40, trunkLean: 18 })), 1)!
+    expect(r.view).toBe('side')
+    expect(metric(r, 'knee-bend')?.status).toBe('good')
+    expect(metric(r, 'legs-not-waist')?.status).toBe('good')
+    expect(metric(r, 'head-stack')?.status).toBe('good')
+    expect(metric(r, 'weight-forward')?.status).toBe('good')
+    // Front/behind checks are left out side-on.
+    expect(metric(r, 'stance-width')).toBeUndefined()
+  })
+
+  it('flags straight legs and folding at the waist', () => {
+    const r = analyzeMovement(standStill(sidePose({ kneeBend: 6, trunkLean: 40 })), 1)!
+    expect(metric(r, 'knee-bend')?.status).not.toBe('good')
+    expect(metric(r, 'legs-not-waist')?.status).toBe('work')
+  })
+
+  it('flags weight on the heels and a forward head', () => {
+    const r = analyzeMovement(standStill(sidePose({ kneeBend: 40, trunkLean: 18, hipBack: 0.07, headForward: 0.08 })), 1)!
+    expect(metric(r, 'weight-forward')?.status).not.toBe('good')
+    expect(metric(r, 'head-stack')?.status).toBe('work')
+  })
+})

@@ -15,7 +15,7 @@
  * left out otherwise.
  */
 import { dist, hips, median, percentile, prepareFrames, torso, type Body, type P } from './body'
-import { CHECKS, PRIORITY } from './checks'
+import { CHECKS, PRIORITY } from './checks/index'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
 
 export type View = 'front-back' | 'side'
@@ -81,6 +81,9 @@ export type CheckContext = {
   hipSpeed: number[]
   /** True for frames within a shot's wind-up or follow-through. */
   nearShot: boolean[]
+  /** Landmark indices of the paddle wrist and the free (non-paddle) wrist. */
+  paddleWrist: number
+  freeWrist: number
 }
 
 /**
@@ -157,7 +160,13 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
       nearShot[i] = true
     }
   }
-  const ready = bodies.filter((_, i) => !nearShot[i] && v[i] < 3 && hipSpeed[i] < 1.5)
+  // Skip the moment just after a run stops: braking pulls the weight back, which isn't a ready stance.
+  const braking = new Array<boolean>(n).fill(false)
+  for (let i = 0; i < n; i++) {
+    if (hipSpeed[i] < 1.5) continue
+    for (let j = i + 1; j <= Math.min(n - 1, i + Math.round(FPS * 0.3)); j++) braking[j] = true
+  }
+  const ready = bodies.filter((_, i) => !nearShot[i] && !braking[i] && v[i] < 3 && hipSpeed[i] < 1.5)
   const hasReady = ready.length >= 10
 
   if (shots.length === 0) {
@@ -167,7 +176,24 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     warnings.push('We could not find a moment where you are set and waiting, so ready-position checks are left out.')
   }
 
-  const ctx: CheckContext = { bodies, n, L, shots, power, view, ready, hasReady, v, hipCenters, hipSpeed, nearShot }
+  const paddleWrist = hand === 'right' ? LM.rightWrist : LM.leftWrist
+  const freeWrist = hand === 'right' ? LM.leftWrist : LM.rightWrist
+  const ctx: CheckContext = {
+    bodies,
+    n,
+    L,
+    shots,
+    power,
+    view,
+    ready,
+    hasReady,
+    v,
+    hipCenters,
+    hipSpeed,
+    nearShot,
+    paddleWrist,
+    freeWrist,
+  }
   const metrics = CHECKS.flatMap((check) => check(ctx))
 
   const rank = (id: string) => (PRIORITY.includes(id) ? PRIORITY.indexOf(id) : PRIORITY.length)

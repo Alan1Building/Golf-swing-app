@@ -5,10 +5,10 @@ A free web app that gives pickleball players feedback on how their whole body mo
 - **Play it back** at 1×, ½×, ¼× or ⅛× speed and step frame by frame.
 - **Track every player**: skeletons follow up to four players; pick yourself and the others fade out.
 - **Get movement feedback** grounded in fluid, whole-body motion:
-  - *Flow*: does each swing build speed in one continuous wave, and do you glide between shots?
-  - *Power from the ground up*: do the hips lead the trunk and the trunk lead the arm, do your legs load and drive, does your head stay over your feet, does your trunk stay tall, does the hip extend when you push off?
-  - *Posture* (side view): knee bend, hip hinge and head stacked over the trunk when ready.
-  - *Base and feet* (front or behind view): stance width and knees tracking over the feet.
+  - *Flow*: one continuous swing, smooth movement between shots, finishing the turn, compact soft shots.
+  - *Power from the ground up*: hips lead then chest then arm, chest turning past the hips, the body (not the arm) powering drives, the free arm leading, turning rather than side-bending, leg drive, a quiet head over the feet, pushing off the ball of the foot and from the hip.
+  - *Posture* (side view): soft knees, bending through the legs rather than the waist, weight toward the front of the feet, leaning forward as one line, head stacked over the shoulders, relaxed shoulders.
+  - *Base and feet* (front or behind view): stance width, knees over toes, a level shuffle.
   - *Recovery*: how quickly you get back to ready after a shot.
 - **Map the court**: tap four court corners once and see your path on a top-down court, distance covered, top speed and time at the kitchen line.
 - **Draw** lines, angles (with degrees) and circles over the video.
@@ -25,7 +25,7 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `src/lib/tracks.ts` | Links people across frames into players and guesses which one filmed themselves. |
 | `src/lib/body.ts` | Cleans up landmarks (fills gaps, smooths jitter) and shared geometry. |
 | `src/lib/movement.ts` | Finds shots from paddle-hand speed, detects camera angle and paddle hand, builds the shared context and runs the checks. |
-| `src/lib/checks.ts` | The movement checks. Each is a small function that returns metrics with plain-language feedback. Add new checks here. |
+| `src/lib/checks/` | The movement checks, grouped by file (strokes, posture, feet, flow). Each is a small function that returns metrics with plain-language feedback; `index.ts` lists them and explains the gating rules. Add new checks here. |
 | `src/lib/court.ts` | Court homography from four tapped points, zones and movement stats. |
 
 All measurements are 2D estimates from a single camera, scaled by the player's torso length so camera distance doesn't matter.
