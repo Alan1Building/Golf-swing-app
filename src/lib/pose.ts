@@ -1,4 +1,5 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import { LOOK_WIDTH, sampleLook } from './appearance'
 
 /** x and y run 0 to 1 across the video; z is MediaPipe's rough depth, on about the same scale as x. */
 export type Point = { x: number; y: number; z?: number; visibility?: number }
@@ -6,8 +7,12 @@ export type Point = { x: number; y: number; z?: number; visibility?: number }
 /** One analysed video frame for one player: the time it was taken and their body landmarks. */
 export type PoseFrame = { t: number; landmarks: Point[] | null }
 
-/** One analysed video frame with every person found in it. */
-export type RawFrame = { t: number; people: Point[][] }
+/**
+ * One analysed video frame with every person found in it, and each person's
+ * clothing colours (see appearance.ts) for telling players apart. Analyses
+ * saved before colours were sampled have no looks.
+ */
+export type RawFrame = { t: number; people: Point[][]; looks?: number[][] }
 
 /** Most people we look for in one frame (four players in doubles). */
 export const MAX_PEOPLE = 4
@@ -86,6 +91,11 @@ export async function analyzeVideo(
   const total = Math.max(1, Math.floor(duration * ANALYSIS_FPS))
   const frames: RawFrame[] = []
   const wasMuted = video.muted
+  // A small copy of each frame to read clothing colours from.
+  const canvas = document.createElement('canvas')
+  canvas.width = LOOK_WIDTH
+  canvas.height = Math.max(1, Math.round((LOOK_WIDTH * video.videoHeight) / (video.videoWidth || 1)))
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   video.pause()
   video.muted = true
 
@@ -96,10 +106,18 @@ export async function analyzeVideo(
       await seek(video, start + t)
       clockMs += 1000 / ANALYSIS_FPS
       const result = landmarker.detectForVideo(video, clockMs)
-      frames.push({
-        t,
-        people: result.landmarks.map((lm) => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility }))),
-      })
+      const people = result.landmarks.map((lm) => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })))
+      let looks: number[][] | undefined
+      if (ctx && people.length) {
+        try {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+          const px = ctx.getImageData(0, 0, canvas.width, canvas.height)
+          looks = people.map((lm) => sampleLook(px, lm))
+        } catch {
+          // Colours are a help, not a need: track on position alone if the frame can't be read.
+        }
+      }
+      frames.push(looks ? { t, people, looks } : { t, people })
       if (i % 3 === 0) onProgress((i + 1) / total)
     }
   } finally {

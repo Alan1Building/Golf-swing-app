@@ -55,10 +55,10 @@ export const torso = (b: Body) => dist(shoulders(b), hips(b))
  * neighbours, scales x and z by the video's aspect ratio, and lightly smooths
  * jitter. Returns null when the player is missing from most of the clip.
  */
-export function prepareFrames(frames: PoseFrame[], aspect: number): Body[] | null {
+export function prepareFrames(frames: PoseFrame[], aspect: number, minCoverage = 0.5): Body[] | null {
   const n = frames.length
   const known = frames.map((f, i) => (f.landmarks ? i : -1)).filter((i) => i >= 0)
-  if (known.length < Math.max(8, n * 0.5)) return null
+  if (known.length < Math.max(8, n * minCoverage)) return null
 
   const scaled = (p: { x: number; y: number; z?: number }): P => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * aspect })
   const raw: Body[] = []
@@ -96,4 +96,60 @@ export function prepareFrames(frames: PoseFrame[], aspect: number): Body[] | nul
       return { x: sx / c, y: sy / c, z: sz / c }
     }),
   )
+}
+
+/**
+ * Drops frames where the tracker clearly got the body wrong (for example a
+ * motion-blurred swing read as a horizontal trunk): torso length far from the
+ * player's typical size, or the hips jumping further than a body can move in
+ * one frame. Dropped frames become gaps that prepareFrames fills in.
+ */
+const EDGE_POINTS = [LM.leftShoulder, LM.rightShoulder, LM.leftHip, LM.rightHip, LM.leftAnkle, LM.rightAnkle]
+
+/** Part of the body is outside the frame (often the feet at the bottom edge), so its landmarks are guesses. */
+const cutOff = (lm: NonNullable<PoseFrame['landmarks']>) =>
+  EDGE_POINTS.some((k) => lm[k].y > 0.99 || lm[k].y < 0.01 || lm[k].x < 0.005 || lm[k].x > 0.995)
+
+export function rejectOutliers(frames: PoseFrame[], aspect: number): PoseFrame[] {
+  const torsoOf = (lm: NonNullable<PoseFrame['landmarks']>) => {
+    const sx = ((lm[LM.leftShoulder].x + lm[LM.rightShoulder].x) / 2) * aspect
+    const sy = (lm[LM.leftShoulder].y + lm[LM.rightShoulder].y) / 2
+    const hx = ((lm[LM.leftHip].x + lm[LM.rightHip].x) / 2) * aspect
+    const hy = (lm[LM.leftHip].y + lm[LM.rightHip].y) / 2
+    return { len: Math.hypot(sx - hx, sy - hy), hip: { x: hx, y: hy }, upright: hy - sy }
+  }
+  const info = frames.map((f) => (f.landmarks ? torsoOf(f.landmarks) : null))
+  const typical = median(info.filter((t) => t !== null).map((t) => t!.len))
+  if (!(typical > 0)) return frames
+  let last: { x: number; y: number } | null = null
+  let lastIndex = -1
+  return frames.map((f, i) => {
+    const t = info[i]
+    if (!t) return f
+    // Shoulders well below the line of the hips, or a squashed or stretched torso, is a misread.
+    const bad = t.len < typical * 0.6 || t.len > typical * 1.6 || t.upright < typical * 0.4 || cutOff(f.landmarks!)
+    const jump = last !== null && Math.hypot(t.hip.x - last.x, t.hip.y - last.y) > typical * 0.5 * (i - lastIndex)
+    if (bad || jump) return { t: f.t, landmarks: null }
+    last = t.hip
+    lastIndex = i
+    return f
+  })
+}
+
+/** False for frames inside a gap longer than `maxGap` frames, where filled-in values are guesses. */
+export function validMask(frames: PoseFrame[], maxGap = 10): boolean[] {
+  const n = frames.length
+  const valid = frames.map((f) => f.landmarks !== null)
+  for (let i = 0; i < n; ) {
+    if (valid[i]) {
+      i++
+      continue
+    }
+    let j = i
+    while (j < n && !valid[j]) j++
+    const short = j - i <= maxGap && i > 0 && j < n
+    for (let k = i; k < j; k++) valid[k] = short
+    i = j
+  }
+  return valid
 }

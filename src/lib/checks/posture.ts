@@ -7,7 +7,7 @@
 import { dist, feet, hips, jointAngle, median, mid, shoulders, tiltFromVertical, type Body } from '../body'
 import type { Check, Metric } from '../movement'
 import { LM } from '../pose'
-import { facing, forwardTilt, grade, inView, inches, isSideOn, metric, worse } from './helpers'
+import { facing, forwardTilt, grade, inView, inches, isSideOn, metric, viewAllowed, worse } from './helpers'
 
 const kneeAngle = (b: Body) =>
   (jointAngle(b[LM.leftHip], b[LM.leftKnee], b[LM.leftAnkle]) + jointAngle(b[LM.rightHip], b[LM.rightKnee], b[LM.rightAnkle])) / 2
@@ -33,15 +33,18 @@ function weightAlongFoot(b: Body): number {
     const span = b[toe].x - b[heel].x
     const len = dist(b[heel], b[toe])
     if (len <= 0 || span * f < 0.8 * len) return NaN
-    return (h - b[heel].x) / span
+    const t = (h - b[heel].x) / span
+    // Far outside the foot means the foot points were misread.
+    return t > -0.5 && t < 1.5 ? t : NaN
   }
   return median([along(LM.leftHeel, LM.leftFootIndex), along(LM.rightHeel, LM.rightFootIndex)])
 }
 
 export const posture: Check = (ctx) => {
-  const { L, view, hasReady } = ctx
-  if (view !== 'side' || !hasReady) return []
-  const ready = inView(ctx.ready, isSideOn)
+  const { L, hasReady } = ctx
+  if (!viewAllowed(ctx, 'side') || !hasReady) return []
+  const ready = inView(ctx, ctx.ready, isSideOn, 10)
+  if (!ready.length) return []
   const metrics: Metric[] = []
 
   // Soft knees, ready to spring.
@@ -83,8 +86,9 @@ export const posture: Check = (ctx) => {
   )
 
   // Weight toward the front of the feet.
-  const along = median(ready.map((b) => weightAlongFoot(b)))
-  if (Number.isFinite(along)) {
+  const alongs = ready.map((b) => weightAlongFoot(b)).filter(Number.isFinite)
+  const along = median(alongs)
+  if (alongs.length >= 10) {
     metrics.push(
       metric({
         id: 'weight-forward',
