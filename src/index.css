@@ -3147,3 +3147,115 @@ kbd {
     top: calc(10px + env(safe-area-inset-top));
   }
 }
+
+/* ---- Full sessions in the cloud ------------------------------------------ */
+.cloud-cards {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.cloud-card {
+  position: relative;
+  padding: 11px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(146, 148, 255, 0.16), rgba(146, 148, 255, 0) 60%),
+    radial-gradient(90% 120% at 100% 100%, rgba(220, 184, 108, 0.09), rgba(220, 184, 108, 0) 60%),
+    var(--bg-2);
+}
+.cloud-card.offered {
+  border-color: rgba(220, 184, 108, 0.35);
+}
+.cloud-card.error {
+  border-color: rgba(255, 142, 164, 0.4);
+}
+.cloud-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cloud-head strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cloud-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--gold-2);
+  background: rgba(220, 184, 108, 0.12);
+}
+.cloud-x {
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+  padding: 2px;
+}
+.cloud-x:hover {
+  color: var(--text);
+}
+.cloud-card p {
+  margin: 7px 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.cloud-card .cloud-sum {
+  color: var(--gold-2);
+}
+.cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cloud-actions:empty {
+  display: none;
+}
+.cloud-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lib-session {
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.lib-session .lib-session-title {
+  font-family: var(--font-head);
+  font-size: 12.5px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--gold-2);
+  text-transform: none;
+  margin: 10px 2px 2px;
+}
+.lib-group h4 small {
+  margin-left: 6px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.lib-session .lib-session-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lib-session .lib-session-title span {
+  flex: 1;
+  min-width: 0;
+}
+.lib-session .session-del {
+  position: static;
+  opacity: 0.6;
+}
+.lib-session .session-del:hover {
+  opacity: 1;
+}

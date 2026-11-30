@@ -25,3 +25,6 @@ dist-ssr
 
 # Copied from node_modules by scripts/copy-mediapipe.mjs
 public/mediapipe/
+
+# Built by npm run build:cloud
+cloud/dist/

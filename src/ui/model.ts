@@ -56,6 +56,17 @@ export type Clip = {
    * Null when the video has no usable sound; missing until it has been checked.
    */
   pops?: number[] | null
+  /** Set on rallies cut from a full session in the cloud (see cloud.ts). */
+  session?: ClipSession
+}
+
+/** Where a rally clip came from in a full session. */
+export type ClipSession = {
+  /** The cloud session id. */
+  id: string
+  game: number
+  rally: number
+  shots: number
 }
 
 /**
@@ -300,7 +311,11 @@ export function analysisOutOfDate(c: Clip): boolean {
   return Math.abs(r.start - want.start) > 0.05 || Math.abs(r.end - want.end) > 0.05
 }
 
-/** The part of a clip the body tracking covers (the first 30 seconds of the trim). */
-export const analysisRange = (c: Clip): TimeRange => ({ start: c.start, end: Math.min(c.end, c.start + MAX_ANALYSIS_SECONDS) })
+/**
+ * The part of a clip the body tracking covers: the first 30 seconds of the
+ * trim, or the whole rally for one cut from a full session (the cloud tracks
+ * all of it).
+ */
+export const analysisRange = (c: Clip): TimeRange => ({ start: c.start, end: c.session ? c.end : Math.min(c.end, c.start + MAX_ANALYSIS_SECONDS) })
 
 export type SetPatch = Extract<Action, { type: 'set' }>['patch']
