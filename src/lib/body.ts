@@ -43,6 +43,8 @@ export function percentile(values: number[], q: number): number {
   return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : NaN
 }
 
+const FOOT_POINTS = new Set<number>([LM.leftHeel, LM.rightHeel, LM.leftFootIndex, LM.rightFootIndex])
+
 export const shoulders = (b: Body) => mid(b[LM.leftShoulder], b[LM.rightShoulder])
 export const hips = (b: Body) => mid(b[LM.leftHip], b[LM.rightHip])
 export const feet = (b: Body) => mid(b[LM.leftAnkle], b[LM.rightAnkle])
@@ -77,13 +79,15 @@ export function prepareFrames(frames: PoseFrame[], aspect: number): Body[] | nul
   }
 
   // Centered 3-frame average: removes jitter without blurring fast strokes much.
+  // Heel and toe points jitter more and move less, so they get 5 frames.
   return raw.map((body, i) =>
     body.map((_, k) => {
+      const r = FOOT_POINTS.has(k) ? 2 : 1
       let sx = 0
       let sy = 0
       let sz = 0
       let c = 0
-      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) {
+      for (let j = Math.max(0, i - r); j <= Math.min(n - 1, i + r); j++) {
         sx += raw[j][k].x
         sy += raw[j][k].y
         sz += raw[j][k].z
