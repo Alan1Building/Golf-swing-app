@@ -28,3 +28,4 @@ public/mediapipe/
 
 # Built by npm run build:cloud
 cloud/dist/
+__pycache__/
