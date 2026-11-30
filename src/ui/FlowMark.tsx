@@ -74,5 +74,5 @@ export default function FlowMark({ size = 420, density = 1, className }: { size?
     }
   }, [size, density])
 
-  return <canvas ref={ref} className={className} style={{ width: size, height: size * 0.62 }} aria-hidden />
+  return <canvas ref={ref} className={className} style={{ width: size, maxWidth: '100%', height: 'auto', aspectRatio: '1 / 0.62' }} aria-hidden />
 }

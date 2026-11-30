@@ -1,6 +1,28 @@
+/*
+ * Type: Messapia (Collletttivo, SIL OFL 1.1) for headlines, and Hanken Grotesk Light
+ * (SIL OFL 1.1, bundled from @fontsource-variable) for body and app text. Both are
+ * self-hosted. The Messapia licence is in assets/fonts/messapia/OFL.txt.
+ */
+@font-face {
+  font-family: Messapia;
+  src: url('./assets/fonts/messapia/Messapia-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Messapia;
+  src: url('./assets/fonts/messapia/Messapia-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Pickleball by Paideia Kinesis: a dark, textured workspace with split-screen video. */
 
 :root {
+  --font-head: Messapia, 'Times New Roman', serif;
+  --font-body: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Brand palette: deep indigo night, pearl marble, periwinkle silk, thin gold. */
   --bg-0: #070819;
   --bg-1: #0e1030;
@@ -46,8 +68,8 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0) 50%),
     linear-gradient(180deg, #f9ebc4 0%, #edd18f 28%, #dab268 56%, #c4964d 80%, #ab7e3c 100%);
   color-scheme: dark;
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: var(--font-body);
+  font-weight: 300;
   font-size: 14px;
   color: var(--text);
   background: var(--bg-0);
@@ -135,17 +157,15 @@ img {
   flex: none;
   filter: drop-shadow(0 0 10px rgba(220, 184, 108, 0.35));
 }
+/* Mark B of the Paideia Kinesis logo, in porcelain chrome (assets/brand). */
 .wordmark {
-  font-family: Cinzel, 'Times New Roman', serif;
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.2em;
-  white-space: nowrap;
-  color: var(--text);
-}
-.wordmark b {
-  font-weight: 500;
-  color: var(--gold-2);
+  display: block;
+  flex: none;
+  height: 27px;
+  width: auto;
+  margin-top: 2px;
+  filter: drop-shadow(0 1px 6px rgba(146, 148, 255, 0.28));
+  user-select: none;
 }
 .app-pill {
   display: inline-flex;
@@ -338,8 +358,10 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 620;
-  font-size: 14.5px;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.04em;
 }
 .tools-title svg {
   width: 17px;
@@ -1270,7 +1292,9 @@ kbd {
   color: var(--text-2);
   font-size: 12.5px;
   line-height: 1.5;
-  max-width: 340px;
+  /* Never wider than the pane, so the words wrap inside narrow panes. */
+  min-width: 0;
+  max-width: min(340px, 100%);
 }
 .pane-empty .flow {
   margin-bottom: -6px;
@@ -1288,11 +1312,14 @@ kbd {
   }
 }
 .pane-empty strong {
-  font-family: Cinzel, 'Times New Roman', serif;
+  font-family: var(--font-head);
   color: var(--pearl);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  /* One line in narrow panes: the title shrinks a little before it would wrap. */
+  font-size: clamp(12px, calc((100cqi - 52px) / 12.8), 15px);
+  white-space: nowrap;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .pane-empty-actions {
   display: flex;
@@ -2313,6 +2340,8 @@ kbd {
   .ws-main {
     grid-template-columns: 70px 264px minmax(0, 1fr) 248px;
   }
+}
+@media (max-width: 1180px) {
   .wordmark {
     display: none;
   }
