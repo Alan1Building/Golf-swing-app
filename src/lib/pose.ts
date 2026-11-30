@@ -41,6 +41,13 @@ export function loadPoseLandmarker(): Promise<PoseLandmarker> {
   return landmarkerPromise
 }
 
+/** Pose in the current frame of a live or playing video (used by the recording guide). */
+export function detectNow(landmarker: PoseLandmarker, source: HTMLVideoElement): Point[] | null {
+  clockMs = Math.max(clockMs + 1, performance.now())
+  const lm = landmarker.detectForVideo(source, clockMs).landmarks[0]
+  return lm ? lm.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility })) : null
+}
+
 function seek(video: HTMLVideoElement, t: number): Promise<void> {
   return new Promise((resolve) => {
     if (Math.abs(video.currentTime - t) < 1e-4 && video.readyState >= 2) {

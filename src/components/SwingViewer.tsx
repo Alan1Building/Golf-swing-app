@@ -274,7 +274,20 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
             onLoadedMetadata={(e) => {
               const v = e.currentTarget
               if (v.videoWidth && v.videoHeight) setAspect(v.videoWidth / v.videoHeight)
-              setDuration(v.duration)
+              if (Number.isFinite(v.duration)) {
+                setDuration(v.duration)
+              } else {
+                // Some browsers' own recordings don't store a duration; seeking to the end reveals it.
+                const fix = () => {
+                  v.removeEventListener('durationchange', fix)
+                  if (Number.isFinite(v.duration)) {
+                    setDuration(v.duration)
+                    v.currentTime = 0
+                  }
+                }
+                v.addEventListener('durationchange', fix)
+                v.currentTime = 1e9
+              }
             }}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
