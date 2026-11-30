@@ -68,17 +68,26 @@ function seek(video: HTMLVideoElement, t: number): Promise<void> {
   })
 }
 
+/** Part of a video to analyse, in seconds of the source video. */
+export type TimeRange = { start: number; end: number }
+
 /**
  * Steps through the video frame by frame and records every player's pose in each.
  * Runs entirely in the browser; nothing is uploaded.
+ *
+ * With a range (a trimmed clip), analysis starts at range.start and frame times
+ * are measured from there, so frame 0 is always t = 0.
  */
 export async function analyzeVideo(
   video: HTMLVideoElement,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
+  range?: TimeRange,
 ): Promise<RawFrame[]> {
   const landmarker = await loadPoseLandmarker()
-  const duration = Math.min(video.duration, MAX_ANALYSIS_SECONDS)
+  const start = Math.max(0, range?.start ?? 0)
+  const end = Math.min(video.duration, range?.end ?? video.duration)
+  const duration = Math.min(Math.max(0, end - start), MAX_ANALYSIS_SECONDS)
   const total = Math.max(1, Math.floor(duration * ANALYSIS_FPS))
   const frames: RawFrame[] = []
   const wasMuted = video.muted
@@ -94,7 +103,7 @@ export async function analyzeVideo(
     for (let i = 0; i < total; i++) {
       if (signal.aborted) throw new DOMException('Analysis cancelled', 'AbortError')
       const t = i / ANALYSIS_FPS
-      await seek(video, t)
+      await seek(video, start + t)
       clockMs += 1000 / ANALYSIS_FPS
       const result = landmarker.detectForVideo(video, clockMs)
       const people = result.landmarks.map((lm) => lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })))
@@ -115,7 +124,7 @@ export async function analyzeVideo(
     video.muted = wasMuted
   }
   onProgress(1)
-  await seek(video, 0)
+  await seek(video, start)
   return frames
 }
 

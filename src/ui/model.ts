@@ -1,0 +1,252 @@
+/**
+ * Workspace state: the clip library, the video panes and playback settings.
+ *
+ * A "source" is one video file the user added. A "clip" is a trimmed range of
+ * a source (start to end, in source seconds) with its own analysis, court
+ * marks and drawings. Splitting a clip makes two clips that share one source,
+ * so cutting never copies or re-encodes video.
+ */
+import type { CourtMode } from '../lib/court'
+import type { Shape, Tool } from '../lib/drawing'
+import type { Hand, View } from '../lib/movement'
+import { MAX_ANALYSIS_SECONDS, type Point, type RawFrame, type TimeRange } from '../lib/pose'
+
+export type Source = {
+  id: string
+  url: string
+  name: string
+  duration: number
+  aspect: number
+  addedAt: number
+}
+
+export type AnalysisStatus = 'idle' | 'stored' | 'queued' | 'running' | 'done' | 'error'
+
+export type Analysis = {
+  /** 'stored' means a saved result exists on this device but isn't loaded yet. */
+  status: AnalysisStatus
+  progress: number
+  error: string | null
+  raw: RawFrame[]
+  /** The source-time range the frames cover. Frame t = 0 is range.start. */
+  range: TimeRange | null
+}
+
+export type Clip = {
+  id: string
+  sourceId: string
+  name: string
+  start: number
+  end: number
+  thumb: string | null
+  createdAt: number
+  analysis: Analysis
+  player: number
+  view?: View
+  hand?: Hand
+  court: { mode: CourtMode; taps: Point[] }
+  shapes: Shape[]
+}
+
+export type Overlays = { skeleton: boolean; trail: boolean; court: boolean }
+
+export type Pane = { id: string; clipId: string | null; overlays: Overlays }
+
+export type Layout = 1 | 2 | 4
+
+export type ToolMode = 'trim' | 'analyze' | 'court' | 'draw'
+
+export type State = {
+  sources: Record<string, Source>
+  clips: Clip[]
+  /** Always four panes; the layout decides how many are shown. */
+  panes: Pane[]
+  layout: Layout
+  active: number
+  linked: boolean
+  loop: boolean
+  speed: number
+  tool: Tool
+  color: string
+  markingCourt: boolean
+  courtError: string | null
+  mode: ToolMode
+  /** Which view the summary bar shows. */
+  summary: SummaryTab
+}
+
+export type SummaryTab = 'summary' | 'compare' | 'report'
+
+export const EMPTY_RAW: RawFrame[] = []
+
+export const IDLE: Analysis = { status: 'idle', progress: 0, error: null, raw: EMPTY_RAW, range: null }
+
+export const PANE_LETTERS = ['A', 'B', 'C', 'D'] as const
+export const PANE_COLORS = ['#e6c47e', '#9fa3ff', '#e9a6c6', '#8fd3e8'] as const
+
+const DEFAULT_OVERLAYS: Overlays = { skeleton: true, trail: true, court: true }
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+
+export function newClip(source: Source, start = 0, end = source.duration, name = source.name): Clip {
+  return {
+    id: uid(),
+    sourceId: source.id,
+    name,
+    start,
+    end,
+    thumb: null,
+    createdAt: Date.now(),
+    analysis: IDLE,
+    player: 0,
+    court: { mode: 'full', taps: [] },
+    shapes: [],
+  }
+}
+
+export function initialState(): State {
+  return {
+    sources: {},
+    clips: [],
+    panes: PANE_LETTERS.map((_, i) => ({ id: `pane-${i}`, clipId: null, overlays: { ...DEFAULT_OVERLAYS } })),
+    layout: 2,
+    active: 0,
+    linked: true,
+    loop: true,
+    speed: 0.5,
+    tool: 'none',
+    color: '#f3dca4',
+    markingCourt: false,
+    courtError: null,
+    mode: 'trim',
+    summary: 'summary',
+  }
+}
+
+export type Action =
+  | { type: 'hydrate'; sources: Source[]; clips: Clip[]; panes?: (string | null)[]; layout?: Layout }
+  | { type: 'addClips'; sources: Source[]; clips: Clip[] }
+  | { type: 'assign'; pane: number; clipId: string | null }
+  | { type: 'patchClip'; id: string; patch: Partial<Clip> }
+  | { type: 'patchAnalysis'; id: string; patch: Partial<Analysis> }
+  | { type: 'removeClip'; id: string }
+  | { type: 'split'; id: string; at: number }
+  | { type: 'duplicate'; id: string }
+  | { type: 'patchPane'; pane: number; overlays: Partial<Overlays> }
+  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'mode' | 'summary'>> }
+
+const MIN_LENGTH = 0.2
+
+/** Puts new clips into empty visible panes, growing the layout if needed. */
+function placeClips(state: State, ids: string[]): State {
+  let layout = state.layout
+  const panes = state.panes.map((p) => ({ ...p }))
+  let active = state.active
+  let placed = 0
+  for (const id of ids) {
+    const visible = () => panes.slice(0, layout)
+    let slot = visible().findIndex((p) => !p.clipId)
+    if (slot < 0 && layout < 4) {
+      layout = layout === 1 ? 2 : 4
+      slot = visible().findIndex((p) => !p.clipId)
+    }
+    if (slot < 0) break
+    panes[slot].clipId = id
+    if (placed === 0) active = slot
+    placed++
+  }
+  return { ...state, panes, layout, active }
+}
+
+export function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'hydrate': {
+      const sources = { ...state.sources }
+      for (const s of action.sources) sources[s.id] = s
+      const known = new Set(state.clips.map((c) => c.id))
+      const clips = [...state.clips, ...action.clips.filter((c) => !known.has(c.id))]
+      const ids = new Set(clips.map((c) => c.id))
+      const panes = state.panes.map((p, i) => {
+        const want = action.panes?.[i]
+        return want && ids.has(want) && !p.clipId ? { ...p, clipId: want } : p
+      })
+      return { ...state, sources, clips, panes, layout: action.layout ?? state.layout }
+    }
+    case 'addClips': {
+      const sources = { ...state.sources }
+      for (const s of action.sources) sources[s.id] = s
+      const next = { ...state, sources, clips: [...action.clips, ...state.clips] }
+      return placeClips(next, action.clips.map((c) => c.id))
+    }
+    case 'assign': {
+      const panes = state.panes.map((p, i) => (i === action.pane ? { ...p, clipId: action.clipId } : p))
+      return { ...state, panes, active: action.pane, markingCourt: false }
+    }
+    case 'patchClip':
+      return { ...state, clips: state.clips.map((c) => (c.id === action.id ? fixRange(state, { ...c, ...action.patch }) : c)) }
+    case 'patchAnalysis':
+      return {
+        ...state,
+        clips: state.clips.map((c) => (c.id === action.id ? { ...c, analysis: { ...c.analysis, ...action.patch } } : c)),
+      }
+    case 'removeClip': {
+      const clips = state.clips.filter((c) => c.id !== action.id)
+      const panes = state.panes.map((p) => (p.clipId === action.id ? { ...p, clipId: null } : p))
+      const used = new Set(clips.map((c) => c.sourceId))
+      const sources = Object.fromEntries(Object.entries(state.sources).filter(([id]) => used.has(id)))
+      return { ...state, clips, panes, sources }
+    }
+    case 'split': {
+      const clip = state.clips.find((c) => c.id === action.id)
+      if (!clip || action.at - clip.start < MIN_LENGTH || clip.end - action.at < MIN_LENGTH) return state
+      const first: Clip = { ...clip, end: action.at, name: partName(clip.name, 1) }
+      const second: Clip = { ...clip, id: uid(), start: action.at, name: partName(clip.name, 2), thumb: null, createdAt: Date.now() }
+      const i = state.clips.indexOf(clip)
+      const clips = [...state.clips.slice(0, i), second, first, ...state.clips.slice(i + 1)]
+      return { ...state, clips }
+    }
+    case 'duplicate': {
+      const clip = state.clips.find((c) => c.id === action.id)
+      if (!clip) return state
+      const copy: Clip = { ...clip, id: uid(), name: `${clip.name} (copy)`, createdAt: Date.now() }
+      return { ...state, clips: [copy, ...state.clips] }
+    }
+    case 'patchPane':
+      return {
+        ...state,
+        panes: state.panes.map((p, i) => (i === action.pane ? { ...p, overlays: { ...p.overlays, ...action.overlays } } : p)),
+      }
+    case 'set': {
+      const next = { ...state, ...action.patch }
+      if (next.active >= next.layout) next.active = 0
+      return next
+    }
+  }
+}
+
+function fixRange(state: State, c: Clip): Clip {
+  const duration = state.sources[c.sourceId]?.duration ?? c.end
+  const start = Math.min(Math.max(0, c.start), Math.max(0, duration - MIN_LENGTH))
+  const end = Math.max(Math.min(duration, c.end), start + MIN_LENGTH)
+  return start === c.start && end === c.end ? c : { ...c, start, end }
+}
+
+function partName(name: string, part: number) {
+  const base = name.replace(/ · part \d+$/, '')
+  return `${base} · part ${part}`
+}
+
+export const clipLength = (c: Clip) => Math.max(0, c.end - c.start)
+
+/** True when the saved analysis no longer matches the clip's trim. */
+export function analysisOutOfDate(c: Clip): boolean {
+  const r = c.analysis.range
+  if (!r || c.analysis.status !== 'done') return false
+  const want = analysisRange(c)
+  return Math.abs(r.start - want.start) > 0.05 || Math.abs(r.end - want.end) > 0.05
+}
+
+/** The part of a clip the body tracking covers (the first 30 seconds of the trim). */
+export const analysisRange = (c: Clip): TimeRange => ({ start: c.start, end: Math.min(c.end, c.start + MAX_ANALYSIS_SECONDS) })
+
+export type SetPatch = Extract<Action, { type: 'set' }>['patch']

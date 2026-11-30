@@ -1,5 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/inter'
+import '@fontsource/cinzel/latin-500.css'
+import '@fontsource/cinzel/latin-600.css'
 import './index.css'
 import App from './App.tsx'
 
