@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { analyzeClip, cancelAnalysis, restoreAnalysis } from './analysis'
+import { shotJump, skipTo } from '../lib/highlights'
+import { analyzeClip, cancelAnalysis, highlightsOf, restoreAnalysis } from './analysis'
 import { WorkspaceContext, type Workspace } from './context'
 import { deleteClip, loadLibrary, loadSession, saveClips, saveSession, saveSource } from './library'
 import { grabFrame, probe, releaseSource, setVideoRate } from './media'
@@ -186,13 +187,30 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     [group, seek],
   )
 
+  const jumpShot = useCallback(
+    (pane: number, dir: 1 | -1) => {
+      const me = group().find((x) => x.i === pane)
+      const h = me ? highlightsOf(me.clip.id) : null
+      if (!me || !h) return
+      const t = shotJump(h.hits, me.v.currentTime, dir)
+      if (t !== null) seek(pane, Math.max(me.clip.start, t))
+    },
+    [group, seek],
+  )
+
   useEffect(() => {
     for (const v of videos) if (v) setVideoRate(v, state.speed)
   }, [state.speed, videos])
 
-  // Keeps playback inside each clip's trim, loops, and keeps linked panes in step.
+  // Keeps playback inside each clip's trim, loops, keeps linked panes in step,
+  // and with "rallies only" on, jumps over the dead time between rallies.
   useEffect(() => {
     let raf = 0
+    const skip = (clip: Clip, t: number) => {
+      if (!stateRef.current.skipDead) return null
+      const h = highlightsOf(clip.id)
+      return h ? skipTo(h.rallies, t) : null
+    }
     const tick = () => {
       const s = stateRef.current
       const list = group()
@@ -201,7 +219,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
         if (s.linked && list.length > 1) {
           const leader = list.reduce((a, b) => (clipLength(b.clip) > clipLength(a.clip) ? b : a))
           if (!leader.v.paused) {
-            if (leader.v.currentTime >= leader.clip.end - 0.01) {
+            const jump = skip(leader.clip, leader.v.currentTime)
+            if (typeof jump === 'number') leader.v.currentTime = jump
+            if (leader.v.currentTime >= leader.clip.end - 0.01 || jump === 'end') {
               for (const { v, clip } of list) {
                 v.currentTime = clip.start
                 if (!s.loop) v.pause()
@@ -226,7 +246,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
           }
         } else {
           for (const { v, clip } of playing) {
-            if (v.currentTime >= clip.end - 0.01) {
+            const jump = skip(clip, v.currentTime)
+            if (typeof jump === 'number') v.currentTime = jump
+            else if (v.currentTime >= clip.end - 0.01 || jump === 'end') {
               v.currentTime = clip.start
               if (!s.loop) v.pause()
             } else if (v.currentTime < clip.start - 0.05) {
@@ -286,6 +308,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       pause,
       seek,
       step,
+      jumpShot,
       addFiles: (f) => void addFiles(f),
       pickFiles: () => inputRef.current?.click(),
       removeClip,
@@ -298,7 +321,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       activeClip,
       persistent,
     }),
-    [state, videos, setVideo, toggle, pause, seek, step, addFiles, removeClip, analyze, analyzeAll, cancel, clipAt, sourceOf, activePane, activeClip, persistent],
+    [state, videos, setVideo, toggle, pause, seek, step, jumpShot, addFiles, removeClip, analyze, analyzeAll, cancel, clipAt, sourceOf, activePane, activeClip, persistent],
   )
 
   return (

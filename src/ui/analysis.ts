@@ -8,19 +8,22 @@ import { useMemo } from 'react'
 import {
   NET_LINE,
   courtLines,
+  courtMapFrom,
+  courtSegmentToVideo,
   courtStats,
-  courtToVideo,
   makeCourtMap,
   videoToCourt,
   type CourtMap,
   type CourtStats,
 } from '../lib/court'
+import { buildHighlights, swingHits, type Highlights } from '../lib/highlights'
 import { analyzeMovement, type MovementReport } from '../lib/movement'
 import { ANALYSIS_FPS, analyzeVideo, feetMidpoint, loadPoseLandmarker, type Point, type PoseFrame, type RawFrame } from '../lib/pose'
 import { buildTracks, type Track } from '../lib/tracks'
 import { loadAnalysis, saveAnalysis } from './library'
 import { loadHiddenVideo } from './media'
 import { analysisRange, pickTrack, type Action, type Clip, type Source } from './model'
+import { scanCourt, scanPops } from './scan'
 
 type Dispatch = (a: Action) => void
 
@@ -79,6 +82,9 @@ export function analyzeClip(clip: Clip, source: Source, dispatch: Dispatch) {
       })
       dispatch({ type: 'patchClip', id: clip.id, patch: { player: 0, playerLook: undefined } })
       void saveAnalysis(clip.id, raw, range)
+      // While the video is loaded, find the court (unless the corners were tapped) and listen for shots.
+      if (clip.court.taps.length !== 4 && !clip.court.auto?.confirmed) await findCourtWith(clip, video, range, dispatch)
+      if (clip.pops === undefined) void listenFor(clip, source, dispatch)
     } catch (err) {
       const cancelled = (err as Error).name === 'AbortError'
       if (!cancelled) console.error(err)
@@ -94,6 +100,43 @@ export function analyzeClip(clip: Clip, source: Source, dispatch: Dispatch) {
       running.delete(clip.id)
     }
   })
+}
+
+// ---- Court finding and sound ---------------------------------------------------
+
+const finding = new Set<string>()
+
+/** True while the court is being looked for in a clip. */
+export function isFindingCourt(clipId: string) {
+  return finding.has(clipId)
+}
+
+async function findCourtWith(clip: Clip, video: HTMLVideoElement | string, range: { start: number; end: number }, dispatch: Dispatch) {
+  if (finding.has(clip.id)) return
+  finding.add(clip.id)
+  dispatch({ type: 'set', patch: { courtError: null } })
+  try {
+    const auto = await scanCourt(video, range)
+    dispatch({ type: 'patchCourt', id: clip.id, patch: { auto } })
+  } catch (err) {
+    console.error(err)
+    dispatch({ type: 'patchCourt', id: clip.id, patch: { auto: null } })
+  } finally {
+    finding.delete(clip.id)
+  }
+}
+
+/** Looks for the court lines in a clip, from the Court tools. */
+export function findCourtFor(clip: Clip, source: Source, dispatch: Dispatch) {
+  const range = clip.analysis.range ?? analysisRange(clip)
+  // Show the spinner straight away.
+  dispatch({ type: 'patchCourt', id: clip.id, patch: { auto: undefined } })
+  void findCourtWith(clip, source.url, range, dispatch)
+}
+
+async function listenFor(clip: Clip, source: Source, dispatch: Dispatch) {
+  const pops = await scanPops(source.url)
+  dispatch({ type: 'patchClip', id: clip.id, patch: { pops } })
 }
 
 /** Loads a saved analysis from this device the first time a clip is shown. */
@@ -117,11 +160,15 @@ export type Derived = {
   others: PoseFrame[][]
   report: MovementReport | null
   courtMap: CourtMap | null
+  /** Where the court map came from. 'guess' is a found court the player hasn't confirmed yet. */
+  courtFrom: 'taps' | 'found' | 'guess' | null
   lines: [Point, Point][]
   net: [Point, Point] | null
   stats: CourtStats | null
   /** Source time of analysis frame 0. */
   offset: number
+  /** Every shot by anyone, grouped into rallies. */
+  highlights: Highlights | null
 }
 
 const trackCache = new WeakMap<RawFrame[], Map<number, Track[]>>()
@@ -151,17 +198,54 @@ export function derive(clip: Clip, aspect: number): Derived {
   const frames = tracks[chosen]?.frames ?? []
   const others = tracks.filter((_, i) => i !== chosen).map((t) => t.frames)
   const report = reportFor(frames, aspect, clip)
-  const courtMap = clip.court.taps.length === 4 ? makeCourtMap(clip.court.taps, aspect, clip.court.mode) : null
+  const auto = clip.court.auto
+  const tapped = clip.court.taps.length === 4 ? makeCourtMap(clip.court.taps, aspect, clip.court.mode) : null
+  const found = !tapped && auto ? courtMapFrom(auto.toVideo) : null
+  const courtMap = tapped ?? found
+  const courtFrom = tapped ? 'taps' : found ? (auto!.sure || auto!.confirmed ? 'found' : 'guess') : null
   const lines = courtMap
-    ? courtLines().map(([a, b]) => [courtToVideo(courtMap, a, aspect), courtToVideo(courtMap, b, aspect)] as [Point, Point])
+    ? courtLines()
+        .map(([a, b]) => courtSegmentToVideo(courtMap, a, b, aspect))
+        .filter((l): l is [Point, Point] => l !== null)
     : []
-  const net = courtMap ? (NET_LINE.map((p) => courtToVideo(courtMap, p, aspect)) as [Point, Point]) : null
+  const net = courtMap ? courtSegmentToVideo(courtMap, NET_LINE[0], NET_LINE[1], aspect) : null
   let stats: CourtStats | null = null
-  if (courtMap && frames.length) {
+  // A found court the player hasn't checked yet is shown, but not measured with.
+  if (courtMap && courtFrom !== 'guess' && frames.length) {
     const path = frames.map((f) => (f.landmarks ? videoToCourt(courtMap, feetMidpoint(f.landmarks), aspect) : null))
     stats = courtStats(path, ANALYSIS_FPS)
   }
-  return { tracks, chosen, frames, others, report, courtMap, lines, net, stats, offset: clip.analysis.range?.start ?? clip.start }
+  const offset = clip.analysis.range?.start ?? clip.start
+  const highlights = highlightsFor(clip, tracks, aspect, offset)
+  return { tracks, chosen, frames, others, report, courtMap, courtFrom, lines, net, stats, offset, highlights }
+}
+
+const swingCache = new WeakMap<Track[], Map<number, ReturnType<typeof swingHits>>>()
+const rallyCache = new Map<string, Highlights>()
+
+/** Shots and rallies for a clip; also kept by clip id so playback can skip dead time. */
+function highlightsFor(clip: Clip, tracks: Track[], aspect: number, offset: number): Highlights | null {
+  const range = clip.analysis.status === 'done' ? clip.analysis.range : null
+  let swings: ReturnType<typeof swingHits> = []
+  if (range && tracks.length) {
+    let m = swingCache.get(tracks)
+    if (!m) swingCache.set(tracks, (m = new Map()))
+    let hit = m.get(offset)
+    if (!hit) m.set(offset, (hit = swingHits(tracks, aspect, offset)))
+    swings = hit
+  }
+  if (!range && !clip.pops?.length) {
+    rallyCache.delete(clip.id)
+    return null
+  }
+  const h = buildHighlights({ start: clip.start, end: clip.end }, swings, clip.pops ?? null, range)
+  rallyCache.set(clip.id, h)
+  return h
+}
+
+/** The latest shots and rallies worked out for a clip, if any. */
+export function highlightsOf(clipId: string): Highlights | null {
+  return rallyCache.get(clipId) ?? null
 }
 
 export function useDerived(clip: Clip | null, source: Source | null): Derived | null {
@@ -177,6 +261,6 @@ export function useDerived(clip: Clip | null, source: Source | null): Derived | 
     () => (clip ? derive(clip, aspect) : null),
     // Recompute only when the inputs to the analysis change, not on every trim drag.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [raw, player, playerLook, view, hand, court, range, aspect, clip?.id],
+    [raw, player, playerLook, view, hand, court, range, aspect, clip?.id, clip?.pops, clip?.analysis.status],
   )
 }

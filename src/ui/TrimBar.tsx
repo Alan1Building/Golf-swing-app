@@ -1,5 +1,6 @@
 import { Pause, Play } from 'lucide-react'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { Highlights } from '../lib/highlights'
 import type { Shot } from '../lib/movement'
 import { useVideoClock, useWorkspace } from './context'
 import { formatTime } from './format'
@@ -13,6 +14,10 @@ type Props = {
   video: HTMLVideoElement | null
   shots: Shot[]
   shotOffset: number
+  /** Everyone's shots and the rallies, drawn as bands on the filmstrip. */
+  highlights: Highlights | null
+  /** Track index of the chosen player, whose own shots are already marked by `shots`. */
+  chosen: number
   analyzed: { start: number; end: number } | null
   compact?: boolean
 }
@@ -24,7 +29,7 @@ type Drag = 'in' | 'out' | 'scrub' | null
  * with the trim window on top. Drag the handles to set in and out points;
  * tap or drag anywhere else to scrub.
  */
-export default function TrimBar({ pane, clip, source, video, shots, shotOffset, analyzed, compact }: Props) {
+export default function TrimBar({ pane, clip, source, video, shots, shotOffset, highlights, chosen, analyzed, compact }: Props) {
   const { dispatch, seek, toggle, state } = useWorkspace()
   const { t, paused } = useVideoClock(video)
   const frames = useFilmstrip(source.url, source.duration, compact ? 10 : 14)
@@ -128,6 +133,14 @@ export default function TrimBar({ pane, clip, source, video, shots, shotOffset, 
             {drag === 'out' && <em>{formatTime(clip.end)}</em>}
           </span>
         </div>
+        {highlights?.rallies.map((r) => (
+          <div key={r.start} className="trim-rally" style={{ left: pct(r.start), width: `${((r.end - r.start) / D) * 100}%` }} title={`Rally, ${r.hits.length} shots`} />
+        ))}
+        {highlights?.hits
+          .filter((h) => h.player !== chosen)
+          .map((h) => (
+            <span key={h.t} className="trim-shot other" style={{ left: pct(h.t) }} title="Shot by another player" />
+          ))}
         {shots.map((s) => (
           <span
             key={s.frame}

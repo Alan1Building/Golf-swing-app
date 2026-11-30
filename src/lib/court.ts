@@ -124,6 +124,35 @@ function isConvex(p: Pt[]): boolean {
   return true
 }
 
+/** A court map from a court-to-video homography (as found by courtDetect.ts). */
+export function courtMapFrom(toVideo: Homography): CourtMap | null {
+  const toCourt = invert(toVideo)
+  return toCourt ? { toCourt, toVideo, mode: 'full' } : null
+}
+
+/**
+ * A court line in 0 to 1 video coordinates, cut where it passes behind the
+ * camera (possible when the phone stands on the court, or with a found court
+ * whose near end is out of view). Null when none of it is in front.
+ */
+export function courtSegmentToVideo(map: CourtMap, a: Pt, b: Pt, aspect: number): [Pt, Pt] | null {
+  const H = map.toVideo
+  const w = (p: Pt) => H[6] * p.x + H[7] * p.y + H[8]
+  // Keep the far court in front (positive w) whichever sign the matrix was solved with.
+  const sign = w({ x: COURT.width / 2, y: COURT.length }) < 0 ? -1 : 1
+  const MIN = 1e-3
+  const wa = w(a) * sign
+  const wb = w(b) * sign
+  if (wa < MIN && wb < MIN) return null
+  const cut = (p: Pt, q: Pt, wp: number, wq: number): Pt => {
+    const k = (MIN - wp) / (wq - wp)
+    return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }
+  }
+  const A = wa < MIN ? cut(a, b, wa, wb) : a
+  const B = wb < MIN ? cut(b, a, wb, wa) : b
+  return [courtToVideo(map, A, aspect), courtToVideo(map, B, aspect)]
+}
+
 /** A video point (0 to 1 coordinates) in court feet. */
 export function videoToCourt(map: CourtMap, p: Pt, aspect: number): Pt {
   return apply(map.toCourt, { x: p.x * aspect, y: p.y })

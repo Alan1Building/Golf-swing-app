@@ -110,10 +110,18 @@ const STEPS: Step[] = [
       ),
   },
   {
-    id: 'court',
+    id: 'shots',
     target: () => '.rail button:nth-child(3)',
+    title: () => 'Jump to every shot',
+    body: () => (
+      <>Shots lists every shot by anyone on court, grouped into rallies. Tap one to jump to it, press N for the next, or turn on Rallies to skip the time between points.</>
+    ),
+  },
+  {
+    id: 'court',
+    target: () => '.rail button:nth-child(4)',
     title: () => 'Map the court',
-    body: () => <>Optional. Tap the four court corners once and see your path from above, with distance covered, top speed and time at the kitchen line.</>,
+    body: () => <>The app finds the court lines for you and shows your path from above, with distance covered, top speed and time at the kitchen line. If it can't, tap the four corners once.</>,
   },
   {
     id: 'compare',

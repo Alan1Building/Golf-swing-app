@@ -1,5 +1,11 @@
 import {
   Activity,
+  Check,
+  Hand,
+  ScanSearch,
+  SkipBack,
+  SkipForward,
+  Zap,
   ArrowLeftToLine,
   ArrowRightToLine,
   Circle,
@@ -18,11 +24,12 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { CORNER_PROMPTS, type CourtMode, type Zone } from '../lib/court'
 import { COLORS, type Tool } from '../lib/drawing'
+import { SHOT_LEAD, shotJump } from '../lib/highlights'
 import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS } from '../lib/pose'
-import { useDerived } from './analysis'
+import { findCourtFor, isFindingCourt, useDerived } from './analysis'
 import { useVideoClock, useWorkspace } from './context'
 import { Card, Seg, Switch } from './controls'
 import CourtDiagram from './CourtDiagram'
@@ -33,6 +40,7 @@ import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, clipLength, type ToolMode
 const MODES: [ToolMode, ReactNode, string][] = [
   ['trim', <Scissors key="trim" size={19} />, 'Trim'],
   ['analyze', <Activity key="analyze" size={19} />, 'Analyze'],
+  ['shots', <Zap key="shots" size={19} />, 'Shots'],
   ['court', <Grid2x2 key="court" size={19} />, 'Court'],
   ['draw', <PenLine key="draw" size={19} />, 'Draw'],
 ]
@@ -74,6 +82,8 @@ export default function ToolsPanel() {
           <TrimTools />
         ) : state.mode === 'analyze' ? (
           <AnalyzeTools />
+        ) : state.mode === 'shots' ? (
+          <ShotsTools />
         ) : state.mode === 'court' ? (
           <CourtTools />
         ) : (
@@ -224,7 +234,7 @@ function AnalyzeTools() {
               <strong>{derived.tracks.length}</strong> {derived.tracks.length === 1 ? 'player' : 'players'}
             </span>
             <span>
-              <strong>{report?.shots.length ?? 0}</strong> shots
+              <strong>{report?.shots.length ?? 0}</strong> of your shots
             </span>
             <span>
               <strong>{formatTime(a.range ? a.range.end - a.range.start : 0, false)}</strong> tracked
@@ -298,58 +308,132 @@ const ZONES: { key: Zone; label: string }[] = [
 
 function CourtTools() {
   const { state, dispatch, activeClip: clip, activePane, sourceOf, videos } = useWorkspace()
-  const derived = useDerived(clip, sourceOf(clip))
+  const source = sourceOf(clip)
+  const derived = useDerived(clip, source)
   const { t } = useVideoClock(videos[state.active])
+  const finding = clip ? isFindingCourt(clip.id) : false
+  const auto = clip?.court.auto
+  const tapped = clip?.court.taps.length === 4
+
+  // Look for the court the first time the Court tools open on a clip that hasn't been checked.
+  useEffect(() => {
+    if (clip && source && auto === undefined && !tapped && !state.markingCourt && !isFindingCourt(clip.id)) findCourtFor(clip, source, dispatch)
+  }, [clip, source, auto, tapped, state.markingCourt, dispatch])
+
   if (!clip) return null
   const marking = state.markingCourt
-  const hasCourt = !!derived?.courtMap
+  const from = derived?.courtFrom ?? null
   const stats = derived?.stats
   const idx = stats ? Math.round((t - derived.offset) * ANALYSIS_FPS) : 0
   const current = stats ? (stats.path[Math.min(stats.path.length - 1, Math.max(0, idx))] ?? null) : null
 
-  const start = () => {
+  const startTapping = () => {
     dispatch({ type: 'patchClip', id: clip.id, patch: { court: { ...clip.court, taps: [] } } })
     dispatch({ type: 'set', patch: { markingCourt: true, tool: 'none', courtError: null } })
     videos[state.active]?.pause()
   }
+  const findAgain = () => {
+    if (!source) return
+    dispatch({ type: 'set', patch: { markingCourt: false, courtError: null } })
+    dispatch({ type: 'patchCourt', id: clip.id, patch: { taps: [] } })
+    findCourtFor({ ...clip, court: { ...clip.court, taps: [] } }, source, dispatch)
+  }
+  const confirm = () => auto && dispatch({ type: 'patchCourt', id: clip.id, patch: { auto: { ...auto, confirmed: true } } })
 
   return (
     <>
       <Card title="Court mapping" icon={<Grid2x2 size={15} />}>
-        <Seg<CourtMode>
-          label="What to tap"
-          value={clip.court.mode}
-          onChange={(m) => dispatch({ type: 'patchClip', id: clip.id, patch: { court: { mode: m, taps: [] } } })}
-          options={[
-            { value: 'full', label: '4 outer corners' },
-            { value: 'near-half', label: 'My half' },
-          ]}
-        />
         {marking ? (
-          <div className="marking">
-            <span className="pulse" />
-            <span>
-              Tap the <strong>{CORNER_PROMPTS[clip.court.mode][clip.court.taps.length]}</strong> on pane {PANE_LETTERS[state.active]} ({clip.court.taps.length + 1} of 4)
-            </span>
-            <button className="icon-btn ghost" onClick={() => dispatch({ type: 'set', patch: { markingCourt: false } })} aria-label="Cancel">
-              <X size={15} />
-            </button>
+          <>
+            <Seg<CourtMode>
+              label="What to tap"
+              value={clip.court.mode}
+              onChange={(m) => dispatch({ type: 'patchClip', id: clip.id, patch: { court: { ...clip.court, mode: m, taps: [] } } })}
+              options={[
+                { value: 'full', label: '4 outer corners' },
+                { value: 'near-half', label: 'My half' },
+              ]}
+            />
+            <div className="marking">
+              <span className="pulse" />
+              <span>
+                Tap the <strong>{CORNER_PROMPTS[clip.court.mode][clip.court.taps.length]}</strong> on pane {PANE_LETTERS[state.active]} ({clip.court.taps.length + 1} of 4)
+              </span>
+              <button className="icon-btn ghost" onClick={() => dispatch({ type: 'set', patch: { markingCourt: false } })} aria-label="Cancel">
+                <X size={15} />
+              </button>
+            </div>
+          </>
+        ) : finding ? (
+          <div className="court-status">
+            <LoaderCircle size={16} className="spin" />
+            <span>Finding the court lines…</span>
           </div>
+        ) : from === 'found' ? (
+          <>
+            <div className="court-status ok">
+              <Check size={16} />
+              <span>{auto?.confirmed ? 'Court found and checked.' : 'Court found automatically.'}</span>
+            </div>
+            <p className="note">If the gold lines drift off the painted ones, tap the corners yourself.</p>
+            <div className="btn-row">
+              <button className="btn" onClick={findAgain}>
+                <ScanSearch size={15} /> Find again
+              </button>
+              <button className="btn ghost" onClick={startTapping}>
+                <Hand size={15} /> Tap corners
+              </button>
+            </div>
+          </>
+        ) : from === 'guess' ? (
+          <>
+            <div className="court-status ask">
+              <ScanSearch size={16} />
+              <span>Is this the court?</span>
+            </div>
+            <p className="note">Check that the gold lines sit on the painted lines on pane {PANE_LETTERS[state.active]}. We only measure your movement once you say yes.</p>
+            <div className="btn-row">
+              <button className="btn accent" onClick={confirm}>
+                <Check size={15} /> Looks right
+              </button>
+              <button className="btn ghost" onClick={startTapping}>
+                <Hand size={15} /> Tap corners
+              </button>
+            </div>
+          </>
+        ) : from === 'taps' ? (
+          <>
+            <div className="court-status ok">
+              <Check size={16} />
+              <span>Court marked by hand.</span>
+            </div>
+            <div className="btn-row">
+              <button className="btn" onClick={startTapping}>
+                <Hand size={15} /> Mark again
+              </button>
+              <button className="btn ghost" onClick={findAgain}>
+                <ScanSearch size={15} /> Find it for me
+              </button>
+            </div>
+          </>
         ) : (
-          <button className={hasCourt ? 'btn wide' : 'btn wide accent'} onClick={start}>
-            {hasCourt ? 'Mark again' : 'Mark the court'}
-          </button>
+          <>
+            {auto === null && <p className="note">We couldn't pick out the court lines in this clip. Tap the four corners instead; it takes a few seconds.</p>}
+            <button className="btn wide accent" onClick={startTapping}>
+              <Hand size={15} /> Tap the corners
+            </button>
+            {auto === null && (
+              <button className="btn wide ghost" onClick={findAgain}>
+                <ScanSearch size={15} /> Try finding it again
+              </button>
+            )}
+          </>
         )}
         {state.courtError && <p className="note error">{state.courtError}</p>}
-        {hasCourt && (
+        {derived?.courtMap && !marking && (
           <Switch checked={activePane.overlays.court} onChange={(v) => dispatch({ type: 'patchPane', pane: state.active, overlays: { court: v } })} label="Show court lines" />
         )}
-        {!hasCourt && !marking && (
-          <p className="note">
-            With the phone still, tap the court corners once. Then we can show where you stand, how far you move and your time at the kitchen line.
-          </p>
-        )}
-        {hasCourt && !derived?.frames.length && <p className="note">Analyze the clip to see your court position.</p>}
+        {from && from !== 'guess' && !derived?.frames.length && <p className="note">Analyze the clip to see your court position.</p>}
       </Card>
 
       {stats && (
@@ -374,6 +458,107 @@ function CourtTools() {
             </ul>
           </div>
           <p className="note">Kitchen line means within 3 ft behind it, where most points are won. Assumes the camera stays still.</p>
+        </Card>
+      )}
+    </>
+  )
+}
+
+// ---- Shots ----------------------------------------------------------------------
+
+function ShotsTools() {
+  const { state, dispatch, activeClip: clip, sourceOf, videos, seek } = useWorkspace()
+  const derived = useDerived(clip, sourceOf(clip))
+  const { t } = useVideoClock(videos[state.active])
+  if (!clip) return null
+  const h = derived?.highlights ?? null
+  const a = clip.analysis
+  const busy = a.status === 'queued' || a.status === 'running'
+  const go = (time: number) => seek(state.active, Math.max(clip.start, time))
+  const next = h ? shotJump(h.hits, t, 1) : null
+  const prev = h ? shotJump(h.hits, t, -1) : null
+  const who = (p: number | null) => (p === null ? 'Heard' : p === derived?.chosen ? 'You' : `Player ${p + 1}`)
+  const trackedPart = a.range && a.range.end < clip.end - 0.5
+
+  return (
+    <>
+      <Card title="Shot highlights" icon={<Zap size={15} />}>
+        {!h ? (
+          <p className="note">
+            {busy
+              ? 'Finding every shot as soon as tracking finishes…'
+              : "Analyze the clip and we'll find every shot, by anyone on court, and group them into rallies so you can skip the dead time."}
+          </p>
+        ) : (
+          <>
+            <div className="facts">
+              <span>
+                <strong>{h.hits.length}</strong> shots
+              </span>
+              <span>
+                <strong>{h.rallies.length}</strong> {h.rallies.length === 1 ? 'rally' : 'rallies'}
+              </span>
+              <span>
+                <strong>{formatTime(h.dead, false)}</strong> dead time
+              </span>
+            </div>
+            <div className="btn-row">
+              <button className="btn" onClick={() => prev !== null && go(prev)} disabled={prev === null} title="Previous shot (P)">
+                <SkipBack size={15} /> Previous
+              </button>
+              <button className="btn accent" onClick={() => next !== null && go(next)} disabled={next === null} title="Next shot (N)">
+                Next shot <SkipForward size={15} />
+              </button>
+            </div>
+            <Switch
+              checked={state.skipDead}
+              onChange={(v) => dispatch({ type: 'set', patch: { skipDead: v } })}
+              label="Play rallies only"
+              hint="Playback jumps over the time between rallies"
+            />
+            {h.hits.length === 0 && <p className="note">No rallies found in this part of the clip.</p>}
+            <p className="note">
+              {h.heard
+                ? 'Shots are timed to the pop of the paddle.'
+                : clip.pops === null
+                  ? "This video has no sound, so shots come from the players' swings."
+                  : "Shots come from the players' swings."}
+              {h.heard && trackedPart && ' Past the tracked part, rallies come from sound alone.'}
+            </p>
+          </>
+        )}
+      </Card>
+
+      {h && h.rallies.length > 0 && (
+        <Card title="Rallies">
+          <ol className="rally-list">
+            {h.rallies.map((r, i) => {
+              const on = t >= r.start && t <= r.end
+              return (
+                <li key={r.start} className={on ? 'on' : ''}>
+                  <button className="rally-head" onClick={() => go(r.start)}>
+                    <span>Rally {i + 1}</span>
+                    <small>
+                      {formatTime(r.start - clip.start, false)} · {r.hits.length} shots
+                    </small>
+                  </button>
+                  <div className="shot-chips">
+                    {r.hits.map((x) => (
+                      <button
+                        key={x.t}
+                        className={['shot-chip', x.player === derived?.chosen && 'mine', x.power && 'power', Math.abs(t - (x.t - SHOT_LEAD)) < 0.4 && 'on'].filter(Boolean).join(' ')}
+                        onClick={() => go(x.t - SHOT_LEAD)}
+                        title={`${who(x.player)}${x.power ? ', power shot' : ''}${x.heard ? ', heard' : ''}`}
+                      >
+                        {formatTime(x.t - clip.start, false)}
+                        <em>{who(x.player)}</em>
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
         </Card>
       )}
     </>

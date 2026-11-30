@@ -123,6 +123,8 @@ export default function Workspace() {
       else if (k === 'i' && clip && v) dispatch({ type: 'patchClip', id: clip.id, patch: { start: v.currentTime } })
       else if (k === 'o' && clip && v) dispatch({ type: 'patchClip', id: clip.id, patch: { end: v.currentTime } })
       else if (k === 's' && clip && v) dispatch({ type: 'split', id: clip.id, at: v.currentTime })
+      else if (k === 'n') ws.jumpShot(state.active, 1)
+      else if (k === 'p') ws.jumpShot(state.active, -1)
       else if (e.key === 'Escape') dispatch({ type: 'set', patch: { tool: 'none', markingCourt: false } })
       else if (k === '1' || k === '2' || k === '4') dispatch({ type: 'set', patch: { layout: Number(k) as Layout } })
     }
@@ -142,6 +144,9 @@ export default function Workspace() {
       report: d?.report ?? null,
       stats: d?.stats ?? null,
       courtTaps: ws.activeClip?.court.taps ?? [],
+      courtAuto: ws.activeClip?.court.auto,
+      courtFrom: d?.courtFrom ?? null,
+      highlights: d?.highlights ?? null,
       offset: d?.offset ?? 0,
     }
   }, [activeDerived, ws])
