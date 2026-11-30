@@ -73,7 +73,11 @@ export function forwardTilt(bottom: { x: number; y: number }, top: { x: number; 
   return deg(Math.atan2((top.x - bottom.x) * f, bottom.y - top.y))
 }
 
-/** Rotation of the line from the right to the left landmark about the vertical axis, in degrees. */
+/**
+ * Rotation of the line from the right to the left landmark about the vertical
+ * axis, in degrees, from the picture's rough depth. Used for analyses saved
+ * before 3D tracking; checks read ctx.shoulderTurn and ctx.hipTurn.
+ */
 export function lineRotation(b: Body, left: number, right: number): number {
   return deg(Math.atan2(b[left].z - b[right].z, b[left].x - b[right].x))
 }
@@ -121,7 +125,7 @@ export function backswingEnd(ctx: CheckContext, s: Shot, readyRot: number): numb
   let best = s.frame
   let most = -1
   for (let i = Math.max(0, s.frame - frames(0.5)); i <= s.frame; i++) {
-    const d = Math.abs(wrap(shoulderRotation(ctx.bodies[i]) - readyRot))
+    const d = Math.abs(wrap(ctx.shoulderTurn[i] - readyRot))
     if (d > most) {
       most = d
       best = i
@@ -131,10 +135,10 @@ export function backswingEnd(ctx: CheckContext, s: Shot, readyRot: number): numb
 }
 
 /** Typical shoulder rotation when set and waiting, taken as square to the camera's facing direction. */
-export function readyRotation(ctx: CheckContext): number | null {
+export function readyRotation(ctx: CheckContext, turns: number[] = ctx.shoulderTurn): number | null {
   if (!ctx.hasReady) return null
   // Average doubled angles on the circle, since a line's direction is only defined modulo 180°.
-  const angles = ctx.ready.map(shoulderRotation).map((a) => (a * Math.PI) / 90)
+  const angles = ctx.readyFrames.map((i) => (turns[i] * Math.PI) / 90)
   const x = median(angles.map(Math.cos))
   const y = median(angles.map(Math.sin))
   return deg(Math.atan2(y, x)) / 2

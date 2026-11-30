@@ -60,7 +60,7 @@ export default function SummaryBar({ fitHeight }: { fitHeight: number }) {
             </button>
           ))}
         </div>
-        <span className="sum-hint">Measured from one camera in 2D. Treat numbers as estimates and watch the trend across clips.</span>
+        <span className="sum-hint">Measured in 3D from one camera. Treat numbers as estimates and watch the trend across clips.</span>
         <button className="icon-btn ghost" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand summary' : 'Collapse summary'}>
           {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>

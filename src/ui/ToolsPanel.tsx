@@ -219,8 +219,8 @@ function AnalyzeTools() {
       <Card title="Body tracking" icon={<Activity size={15} />}>
         {a.status === 'idle' && (
           <p className="note">
-            Finds every player's joints in each frame ({ANALYSIS_FPS} per second, up to {MAX_ANALYSIS_SECONDS} seconds of the trim), then checks
-            how your whole body moves. Runs on your device; your video is never uploaded.
+            Finds every player's joints in 3D in each frame ({ANALYSIS_FPS} per second, up to {MAX_ANALYSIS_SECONDS} seconds of the trim), then
+            checks how your whole body moves. Runs on your device; your video is never uploaded.
           </p>
         )}
         {(a.status === 'queued' || a.status === 'running') && (
@@ -247,6 +247,11 @@ function AnalyzeTools() {
         {stale && (
           <p className="note warn">
             <TriangleAlert size={14} /> You changed the trim after analyzing. Run it again to match the new cut.
+          </p>
+        )}
+        {!stale && a.status === 'done' && a.raw.length > 0 && !a.raw.some((f) => f.world?.length) && (
+          <p className="note">
+            Tracked with the older 2D body tracking. Press Track again for 3D tracking.
           </p>
         )}
         {a.error && <p className="note error">{a.error}</p>}

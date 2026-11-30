@@ -183,8 +183,8 @@ function smooth(v: number[], weights = [1, 2, 1]): number[] {
 /** The hips and chest turn more slowly and jitter more, so they get a wider window. */
 const WIDE = [1, 2, 3, 2, 1]
 
-/** Per-frame speed curves for every link across the whole clip. */
-export function linkSpeeds(bodies: Body[], hand: 'right' | 'left', L: number): Record<Link, number[]> {
+/** Per-frame speed curves for every link across the whole clip. `depth` is true for a 3D body, whose z can be trusted. */
+export function linkSpeeds(bodies: Body[], hand: 'right' | 'left', L: number, depth = false): Record<Link, number[]> {
   const j = bodies.map((b) => chainJoints(b, hand))
   // The paddle carries on from the forearm. Hand points are too jittery at court distances to steer it.
   const paddleHead = j.map((x) => {
@@ -192,7 +192,12 @@ export function linkSpeeds(bodies: Body[], hand: 'right' | 'left', L: number): R
     const w = x.wrist
     return { x: w.x + along.x * PADDLE_LENGTH * L, y: w.y + along.y * PADDLE_LENGTH * L, z: w.z + along.z * PADDLE_LENGTH * L }
   })
-  const travel = paddleHead.map((p, i) => (i === 0 ? 0 : (Math.hypot(p.x - paddleHead[i - 1].x, p.y - paddleHead[i - 1].y) / L) * ANALYSIS_FPS))
+  // With a 3D body the paddle's travel counts depth too; the picture's rough depth is left out.
+  const travel = paddleHead.map((p, i) => {
+    if (i === 0) return 0
+    const q = paddleHead[i - 1]
+    return (Math.hypot(p.x - q.x, p.y - q.y, depth ? p.z - q.z : 0) / L) * ANALYSIS_FPS
+  })
   return {
     hips: smooth(turnSpeed(j.map((x) => sub(x.hipL, x.hipR)), true), WIDE),
     chest: smooth(turnSpeed(j.map((x) => sub(x.shoulderL, x.shoulderR)), true), WIDE),
