@@ -5,7 +5,7 @@
  * old browser), the app simply works for the current visit only.
  */
 import type { RawFrame, TimeRange } from '../lib/pose'
-import { EMPTY_RAW, IDLE, type Clip, type Layout, type Source } from './model'
+import { EMPTY_RAW, IDLE, type Clip, type Layout, type Me, type Source } from './model'
 
 const DB = 'pk-library'
 const VERSION = 1
@@ -134,6 +134,28 @@ export function loadSession(): { panes: (string | null)[]; layout: Layout } | nu
   try {
     const v = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')
     if (v && Array.isArray(v.panes) && [1, 2, 4].includes(v.layout)) return v
+  } catch {
+    // Ignore unreadable state.
+  }
+  return null
+}
+
+const ME_KEY = 'pk-me'
+
+/** Remembers who "you" are on this device (see State.me). */
+export function saveMe(me: Me | null) {
+  try {
+    if (me) localStorage.setItem(ME_KEY, JSON.stringify(me))
+    else localStorage.removeItem(ME_KEY)
+  } catch {
+    // Storage blocked: you'll be asked again next visit.
+  }
+}
+
+export function loadMe(): Me | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(ME_KEY) ?? 'null')
+    if (v && Array.isArray(v.look) && v.look.length === 12 && v.look.every((n: unknown) => typeof n === 'number')) return { look: v.look, at: Number(v.at) || 0 }
   } catch {
     // Ignore unreadable state.
   }

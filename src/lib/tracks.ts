@@ -293,3 +293,33 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
   result.sort((a, b) => b.coverage * b.size - a.coverage * a.size)
   return result.map((t, i) => ({ ...t, id: i }))
 }
+
+/**
+ * Puts one person back together when the tracker has split them into pieces
+ * (after a swap or a long spell out of view that it couldn't join). Every
+ * track whose colours sit within `maxDistance` of `look` and never shares a
+ * frame with the best match is folded into it. Returns the same array when
+ * nothing needed joining.
+ */
+export function joinPerson(tracks: Track[], look: number[], maxDistance: number): Track[] {
+  const near = tracks
+    .map((t, i) => ({ i, d: t.look ? lookDistance(t.look, look) : NaN }))
+    .filter((x) => x.d < maxDistance)
+    .sort((a, b) => a.d - b.d)
+  if (near.length < 2) return tracks
+  const best = tracks[near[0].i]
+  const frames = [...best.frames]
+  const folded = new Set<number>()
+  for (const { i } of near.slice(1)) {
+    const t = tracks[i]
+    if (t.frames.some((f, k) => f.landmarks && frames[k]?.landmarks)) continue
+    t.frames.forEach((f, k) => {
+      if (f.landmarks) frames[k] = f
+    })
+    folded.add(i)
+  }
+  if (!folded.size) return tracks
+  const seen = frames.filter((f) => f.landmarks).length
+  const joined: Track = { ...best, frames, coverage: seen / Math.max(1, frames.length) }
+  return tracks.filter((_, i) => !folded.has(i)).map((t) => (t === best ? joined : t))
+}

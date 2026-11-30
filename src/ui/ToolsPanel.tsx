@@ -22,6 +22,7 @@ import {
   Trash2,
   TriangleAlert,
   Undo2,
+  UserRound,
   Waves,
   X,
 } from 'lucide-react'
@@ -38,6 +39,7 @@ import CourtDiagram from './CourtDiagram'
 import PanelArt from './PanelArt'
 import SequenceGraph, { VerdictChip } from './SequenceGraph'
 import { formatTime } from './format'
+import { isMe, shirtColor } from './pickMe'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, clipLength, type ToolMode } from './model'
 
 const MODES: [ToolMode, ReactNode, string][] = [
@@ -260,23 +262,14 @@ function AnalyzeTools() {
         )}
       </Card>
 
+      {derived && derived.tracks.length > 1 && <YouCard />}
+
       <Card title="Overlays">
         <Switch checked={overlays.skeleton} onChange={(v) => setOverlay({ skeleton: v })} label="Skeleton" />
         <Switch checked={overlays.trail} onChange={(v) => setOverlay({ trail: v })} label="Paddle-hand path" />
         <Switch checked={overlays.court} onChange={(v) => setOverlay({ court: v })} label="Court lines" />
       </Card>
 
-      {derived && derived.tracks.length > 1 && (
-        <Card title="Player">
-          <div className="chips">
-            {derived.tracks.map((tr, i) => (
-              <button key={tr.id} className={i === derived.chosen ? 'chip on' : 'chip'} onClick={() => dispatch({ type: 'patchClip', id: clip.id, patch: { player: i, playerLook: tr.look } })}>
-                {i === 0 ? 'Player 1 · likely you' : `Player ${i + 1}`}
-              </button>
-            ))}
-          </div>
-        </Card>
-      )}
 
       {report && (
         <Card title="Camera and hand">
@@ -469,6 +462,57 @@ function CourtTools() {
         </Card>
       )}
     </>
+  )
+}
+
+/** Who you are: the players in this clip, with you marked, and a way to pick again. */
+function YouCard() {
+  const { state, dispatch, activeClip: clip, sourceOf, videos } = useWorkspace()
+  const derived = useDerived(clip, sourceOf(clip))
+  if (!clip || !derived) return null
+  const youHere = isMe(derived.tracks, derived.chosen, state.me)
+  const pickOnVideo = () => {
+    videos[state.active]?.pause()
+    dispatch({ type: 'set', patch: { picking: state.active, tool: 'none', markingCourt: false } })
+  }
+  const choose = (i: number) => {
+    const look = derived.tracks[i].look
+    if (look) dispatch({ type: 'setMe', me: { look, at: Date.now() }, clipId: clip.id, player: i })
+    else dispatch({ type: 'patchClip', id: clip.id, patch: { player: i } })
+  }
+  const others = derived.tracks.length - 1
+  return (
+    <Card title="You" icon={<UserRound size={15} />}>
+      <p className="note">
+        {youHere
+          ? `Following you in every clip and rally. Your ${others === 1 ? 'opponent fades' : 'partner and opponents fade'} back, and every shot, check and report is yours.`
+          : state.me
+            ? "We couldn't spot you in this clip. Tap yourself on the video, or pick a player here."
+            : 'Tap yourself on the video once, and every clip, shot and report follows you.'}
+      </p>
+      <div className="chips you-chips">
+        {derived.tracks.map((tr, i) => {
+          const color = shirtColor(tr.look)
+          const mine = i === derived.chosen
+          return (
+            <button key={tr.id} className={mine ? 'chip on' : 'chip'} onClick={() => choose(i)} title={mine ? 'Shown as you' : 'This is me'}>
+              {color && <i className="chip-swatch" style={{ background: color }} />}
+              {mine && youHere ? 'You' : mine && !state.me ? 'Likely you' : `Player ${i + 1}`}
+            </button>
+          )
+        })}
+      </div>
+      <div className="btn-row">
+        <button className="btn" onClick={pickOnVideo}>
+          <UserRound size={15} /> {youHere ? 'Pick again on the video' : 'Pick me on the video'}
+        </button>
+        {state.me && (
+          <button className="btn ghost" onClick={() => dispatch({ type: 'setMe', me: null })} title="Forget who you are on this device">
+            Forget me
+          </button>
+        )}
+      </div>
+    </Card>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Film, LoaderCircle, Plus, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { Eye, EyeOff, Film, LoaderCircle, Plus, Sparkles, TriangleAlert, UserRound, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { CORNER_PROMPTS, makeCourtMap } from '../lib/court'
 import { drawCourt, drawPendingPoints, drawPlayers, drawShapes, type Shape } from '../lib/drawing'
@@ -8,6 +8,8 @@ import { useWorkspace } from './context'
 import FlowMark from './FlowMark'
 import { formatTime } from './format'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, clipLength } from './model'
+import { isMe, shouldAsk } from './pickMe'
+import PlayerPicker from './PlayerPicker'
 import TrimBar from './TrimBar'
 
 type DragShape = { kind: 'line' | 'circle'; start: Point; end: Point } | null
@@ -45,6 +47,11 @@ export default function VideoPane({ index }: { index: number }) {
   const analysis = clip?.analysis
   const busy = analysis?.status === 'queued' || analysis?.status === 'running'
   const shapes = clip?.shapes ?? NO_SHAPES
+  const analyzed = !!clip && !!derived && analysis?.status === 'done' && !busy
+  const several = analyzed && derived!.tracks.length > 1
+  const autoAsk = several && shouldAsk(clip!, derived!.tracks, state.me)
+  const asking = several && !marking && (state.picking === index || autoAsk)
+  const youHere = !!derived && isMe(derived.tracks, derived.chosen, state.me)
 
   // ---- Overlay drawing ----------------------------------------------------------
   const draw = useCallback(() => {
@@ -63,7 +70,7 @@ export default function VideoPane({ index }: { index: number }) {
     }
     if (derived && pane.overlays.skeleton && inRange && derived.frames.length && !busy) {
       const hand = derived.report ? (derived.report.hand === 'right' ? LM.rightWrist : LM.leftWrist) : null
-      drawPlayers(ctx, derived.frames, derived.others, local, s, pane.overlays.trail ? hand : null)
+      drawPlayers(ctx, derived.frames, derived.others, local, s, pane.overlays.trail ? hand : null, youHere && !asking ? 'YOU' : null)
     }
     const preview: Shape[] = []
     if (drag) {
@@ -76,7 +83,7 @@ export default function VideoPane({ index }: { index: number }) {
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, state.color, s)
     if (marking && clip.court.taps.length) drawPendingPoints(ctx, clip.court.taps, '#f3dca4', s)
-  }, [clip, video, derived, pane.overlays, busy, drag, shapes, pending, state.color, marking])
+  }, [clip, video, derived, pane.overlays, busy, drag, shapes, pending, state.color, marking, youHere, asking])
 
   const { setVideo } = ws
   const videoRef = useCallback((el: HTMLVideoElement | null) => setVideo(index, el), [setVideo, index])
@@ -243,6 +250,23 @@ export default function VideoPane({ index }: { index: number }) {
                 </span>
               )}
             </span>
+            {several && (
+              <button
+                className={['pick-btn', youHere && 'on', state.picking === index && 'open'].filter(Boolean).join(' ')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (state.picking === index) dispatch({ type: 'set', patch: { picking: null } })
+                  else {
+                    video?.pause()
+                    dispatch({ type: 'set', patch: { picking: index, active: index, tool: 'none', markingCourt: false } })
+                  }
+                }}
+                title={youHere ? 'Following you. Tap to pick someone else.' : 'Show which player is you'}
+              >
+                <UserRound size={13} />
+                {!compact && <span>{youHere ? 'You' : 'Who are you?'}</span>}
+              </button>
+            )}
             <button
               className="icon-btn ghost"
               onClick={(e) => {
@@ -293,6 +317,7 @@ export default function VideoPane({ index }: { index: number }) {
               onPointerCancel={() => setDrag(null)}
               aria-label={`Video of ${clip.name}`}
             />
+            {several && <PlayerPicker pane={index} clip={clip} derived={derived!} asking={asking} auto={autoAsk} />}
             {marking && (
               <div className="stage-prompt">
                 Tap the {CORNER_PROMPTS[clip.court.mode][clip.court.taps.length]} ({clip.court.taps.length + 1} of 4)
