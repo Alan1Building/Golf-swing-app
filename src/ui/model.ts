@@ -49,8 +49,28 @@ export type Clip = {
   playerLook?: number[]
   view?: View
   hand?: Hand
-  court: { mode: CourtMode; taps: Point[] }
+  court: { mode: CourtMode; taps: Point[]; auto?: AutoCourt | null }
   shapes: Shape[]
+  /**
+   * Source times of paddle pops heard in the video's sound (see highlights.ts).
+   * Null when the video has no usable sound; missing until it has been checked.
+   */
+  pops?: number[] | null
+}
+
+/**
+ * A court found automatically (see courtDetect.ts). Null on a clip means we
+ * looked and found none. Tapped corners always win over a found court.
+ */
+export type AutoCourt = {
+  /** Court feet to video units (x times the aspect ratio, y as a share of the height). */
+  toVideo: number[]
+  /** Share of the court's visible lines that sit on painted lines (0 to 1). */
+  confidence: number
+  /** Good enough to use without asking. */
+  sure: boolean
+  /** The player said it looks right. */
+  confirmed?: boolean
 }
 
 export type Overlays = { skeleton: boolean; trail: boolean; court: boolean }
@@ -59,7 +79,7 @@ export type Pane = { id: string; clipId: string | null; overlays: Overlays }
 
 export type Layout = 1 | 2 | 4
 
-export type ToolMode = 'trim' | 'analyze' | 'court' | 'draw'
+export type ToolMode = 'trim' | 'analyze' | 'shots' | 'court' | 'draw'
 
 export type State = {
   sources: Record<string, Source>
@@ -75,6 +95,8 @@ export type State = {
   color: string
   markingCourt: boolean
   courtError: string | null
+  /** Plays only the rallies, jumping over the dead time between them. */
+  skipDead: boolean
   mode: ToolMode
   /** Which view the summary bar shows. */
   summary: SummaryTab
@@ -123,6 +145,7 @@ export function initialState(): State {
     color: '#f3dca4',
     markingCourt: false,
     courtError: null,
+    skipDead: false,
     mode: 'trim',
     summary: 'summary',
   }
@@ -134,11 +157,12 @@ export type Action =
   | { type: 'assign'; pane: number; clipId: string | null }
   | { type: 'patchClip'; id: string; patch: Partial<Clip> }
   | { type: 'patchAnalysis'; id: string; patch: Partial<Analysis> }
+  | { type: 'patchCourt'; id: string; patch: Partial<Clip['court']> }
   | { type: 'removeClip'; id: string }
   | { type: 'split'; id: string; at: number }
   | { type: 'duplicate'; id: string }
   | { type: 'patchPane'; pane: number; overlays: Partial<Overlays> }
-  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'mode' | 'summary'>> }
+  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'skipDead' | 'mode' | 'summary'>> }
 
 const MIN_LENGTH = 0.2
 
@@ -189,6 +213,8 @@ export function reducer(state: State, action: Action): State {
     }
     case 'patchClip':
       return { ...state, clips: state.clips.map((c) => (c.id === action.id ? fixRange(state, { ...c, ...action.patch }) : c)) }
+    case 'patchCourt':
+      return { ...state, clips: state.clips.map((c) => (c.id === action.id ? { ...c, court: { ...c.court, ...action.patch } } : c)) }
     case 'patchAnalysis':
       return {
         ...state,

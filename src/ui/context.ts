@@ -12,6 +12,8 @@ export type Workspace = {
   /** Seek a pane to a time in its source video; linked panes follow. */
   seek: (pane: number, t: number) => void
   step: (pane: number, frames: number) => void
+  /** Seek a pane to just before its next (1) or previous (-1) shot. */
+  jumpShot: (pane: number, dir: 1 | -1) => void
   addFiles: (files: FileList | File[] | null | undefined) => void
   pickFiles: () => void
   removeClip: (id: string) => void

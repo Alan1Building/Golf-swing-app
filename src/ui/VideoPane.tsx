@@ -333,6 +333,8 @@ export default function VideoPane({ index }: { index: number }) {
           video={video}
           shots={derived?.report?.shots ?? []}
           shotOffset={derived?.offset ?? clip.start}
+          highlights={derived?.highlights ?? null}
+          chosen={derived?.chosen ?? -1}
           analyzed={analysis?.status === 'done' && analysis.range ? analysis.range : null}
           compact={compact}
         />

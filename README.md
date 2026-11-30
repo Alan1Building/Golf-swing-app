@@ -13,7 +13,8 @@ A free web app that gives pickleball players feedback on how their whole body mo
   - *Posture* (side view): soft knees, bending through the legs rather than the waist, weight toward the front of the feet, leaning forward as one line, head stacked over the shoulders, relaxed shoulders.
   - *Base and feet* (front or behind view): stance width, knees over toes, a level shuffle.
   - *Recovery*: how quickly you get back to ready after a shot.
-- **Map the court**: tap four court corners once and see your path on a top-down court, distance covered, top speed and time at the kitchen line.
+- **Jump to every shot**: the Shots tools list every shot by anyone on court, grouped into rallies. Tap a shot to jump to it, press **N** / **P** (or the skip buttons) for the next or previous shot, or turn on **Rallies** to play the points and skip the dead time between them. Rallies show as gold bands under the filmstrip.
+- **Map the court**: the app finds the court lines by itself and shows your path on a top-down court, distance covered, top speed and time at the kitchen line. When it isn't sure it asks you to check, and you can always tap the four corners instead.
 - **Draw** lines, angles (with degrees) and circles over the video.
 
 Everything runs in the browser. Videos are never uploaded. Body tracking uses Google's free [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) model (Apache 2.0), served from this site.
@@ -31,6 +32,8 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `docs/movement-principles.md` | The movement principles and measurement rules the checks implement. |
 | `src/lib/checks/` | The movement checks, grouped by file (strokes, posture, feet, flow). Each is a small function that returns metrics with plain-language feedback; `index.ts` lists them and explains the gating rules. Add new checks here. |
 | `src/lib/court.ts` | Court homography from four tapped points, zones and movement stats. |
+| `src/lib/courtDetect.ts` | Finds the court with no trained model: picks out thin white line pixels (dropping net mesh, fences and leaves), finds straight lines, tries each pair of lines as each pair of court lines, keeps the guess whose court lines land on painted lines, and polishes it. Pools frames from a still camera and checks that frames agree. |
+| `src/lib/highlights.ts` | Shot highlights: swings by every tracked player, paddle pops heard in the video's sound (which also cover past the tracked part), rallies, and the dead time between them. |
 
 ## How the screens are built
 
@@ -38,10 +41,11 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | --- | --- |
 | `src/ui/model.ts` | Workspace state: sources, clips (trimmed ranges of a source), the four panes, layout and playback settings. |
 | `src/ui/WorkspaceProvider.tsx` | Owns the state, keeps linked panes in step during playback, loops inside each trim, and saves the library. |
-| `src/ui/analysis.ts` | Runs body tracking per clip on a hidden video (one clip at a time) and derives players, report and court data for the panes and panels. |
+| `src/ui/analysis.ts` | Runs body tracking per clip on a hidden video (one clip at a time), then finds the court and listens for shots, and derives players, report, court data and highlights for the panes and panels. |
+| `src/ui/scan.ts` | Grabs still frames for court finding and decodes a video's sound for paddle pops. |
 | `src/ui/library.ts` | Saves clips, video files and analysis on the device with IndexedDB. |
 | `src/ui/VideoPane.tsx`, `TrimBar.tsx` | One video pane: overlays, drawing, court taps, and the filmstrip trim bar. |
-| `src/ui/ToolsPanel.tsx`, `LibraryPanel.tsx`, `SummaryBar.tsx` | Left tools (trim, analyze, court, draw), right clip library, bottom summary with side-by-side compare. |
+| `src/ui/ToolsPanel.tsx`, `LibraryPanel.tsx`, `SummaryBar.tsx` | Left tools (trim, analyze, shots, court, draw), right clip library, bottom summary with side-by-side compare. |
 | `src/ui/StageArt.tsx`, `PanelArt.tsx`, `src/index.css` | The look: layered indigo gradients with soft eased glows, pearl and gold-leaf controls, and a night sky of silk ribbons, gold arcs and stars behind the panes, with a pickleball paddle, a hoop and a golf flag. A small tiling grain image (`src/assets/grain.png`) dithers the dark gradients so they don't band. |
 | `src/ui/Guide.tsx`, `guide.ts` | The guided first run: welcome, how to film, adding a clip, then a spotlight tour of the workspace that follows the first analysis live. Opens on a first visit (`?noguide` turns it off, `?guide` forces it) and from **Guide** in the top bar. |
 | `src/ui/stagePlaces.ts` | Places the sports art around the empty panes' words at any window size, measured from the real panes. |
@@ -66,7 +70,7 @@ Pushes to `main` build and deploy to GitHub Pages through `.github/workflows/dep
 
 1. Movement feedback, player tracking and court mapping with open-source parts (this release)
 2. Ball tracking (TrackNetV3 or VballNet, MIT) and paddle/player detection (RTMDet + ByteTrack), run in the browser with ONNX Runtime Web
-3. Deeper movement checks from the movement-principles research, and automatic court line detection
+3. Deeper movement checks from the movement-principles research, and following the court when the camera pans or zooms
 4. Accounts, clip history, side-by-side comparison
 5. Native iPhone app, and more sports under the Paideia Kinesis brand
 

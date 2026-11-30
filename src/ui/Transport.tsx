@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Link2, Pause, Play, Repeat, Unlink2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Link2, Pause, Play, Repeat, SkipBack, SkipForward, Unlink2, Zap } from 'lucide-react'
+import { useDerived } from './analysis'
 import { useVideoClock, useWorkspace } from './context'
 import type { SetPatch } from './model'
 
@@ -11,7 +12,9 @@ const SPEEDS: [number, string][] = [
 
 /** The floating playback pill at the bottom of the stage. */
 export default function Transport() {
-  const { state, dispatch, videos, toggle, step } = useWorkspace()
+  const { state, dispatch, videos, toggle, step, jumpShot, activeClip, sourceOf } = useWorkspace()
+  const derived = useDerived(activeClip, sourceOf(activeClip))
+  const hasShots = !!derived?.highlights?.hits.length
   const { paused } = useVideoClock(videos[state.active])
   const visibleWithClips = state.panes.slice(0, state.layout).filter((p) => p.clipId).length
   const set = (patch: SetPatch) => dispatch({ type: 'set', patch })
@@ -30,6 +33,9 @@ export default function Transport() {
         </button>
       )}
       <span className="tp-sep" />
+      <button className="tp-icon" onClick={() => jumpShot(state.active, -1)} disabled={!hasShots} aria-label="Previous shot" title="Previous shot (P)">
+        <SkipBack size={16} />
+      </button>
       <button className="tp-icon" onClick={() => step(state.active, -1)} aria-label="Back one frame" title="Back one frame (←)">
         <ChevronLeft size={18} />
       </button>
@@ -39,6 +45,9 @@ export default function Transport() {
       <button className="tp-icon" onClick={() => step(state.active, 1)} aria-label="Forward one frame" title="Forward one frame (→)">
         <ChevronRight size={18} />
       </button>
+      <button className="tp-icon" onClick={() => jumpShot(state.active, 1)} disabled={!hasShots} aria-label="Next shot" title="Next shot (N)">
+        <SkipForward size={16} />
+      </button>
       <span className="tp-sep" />
       <div className="seg small" role="radiogroup" aria-label="Speed">
         {SPEEDS.map(([s, label]) => (
@@ -47,6 +56,16 @@ export default function Transport() {
           </button>
         ))}
       </div>
+      <button
+        className={state.skipDead ? 'tp-btn on' : 'tp-btn'}
+        onClick={() => set({ skipDead: !state.skipDead })}
+        disabled={!hasShots}
+        aria-pressed={state.skipDead}
+        title={state.skipDead ? 'Playing rallies only. Click to play everything.' : 'Play rallies only, skipping the time between them'}
+      >
+        <Zap size={15} />
+        <span>Rallies</span>
+      </button>
       <button className={state.loop ? 'tp-icon on' : 'tp-icon'} onClick={() => set({ loop: !state.loop })} aria-label="Loop" title="Loop the trimmed clip">
         <Repeat size={16} />
       </button>
