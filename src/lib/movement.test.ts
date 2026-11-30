@@ -229,3 +229,42 @@ describe('side-on ready position', () => {
     expect(metric(r, 'head-stack')?.status).toBe('work')
   })
 })
+
+// ---------------------------------------------------------------------------
+// The same player with a 3D body, as the pose model gives it.
+
+/** World landmarks for a flat body: centred between the hips, in rough metres. */
+const worldOf = (lm: Point[]): Point[] => {
+  const hx = (lm[LM.leftHip].x + lm[LM.rightHip].x) / 2
+  const hy = (lm[LM.leftHip].y + lm[LM.rightHip].y) / 2
+  return lm.map((p) => ({ x: (p.x - hx) * 2, y: (p.y - hy) * 2, z: (p.z ?? 0) * 2 }))
+}
+
+describe('3D body tracking', () => {
+  it('measures turns on the 3D body when there is one', () => {
+    // The picture's depth is flat, so turns can only come from the 3D body.
+    const frames = rally().map((f) => ({
+      ...f,
+      world: worldOf(f.landmarks!),
+      landmarks: f.landmarks!.map((p) => ({ ...p, z: 0 })),
+    }))
+    const r = analyzeMovement(frames, 1)!
+    expect(r.threeD).toBe(true)
+    expect(metric(r, 'sequence')?.status).toBe('good')
+    const flat = analyzeMovement(frames.map(({ t, landmarks }) => ({ t, landmarks })), 1)!
+    expect(flat.threeD).toBe(false)
+    expect(metric(flat, 'sequence')?.status).toBe('work')
+  })
+
+  it('carries each player’s 3D body through tracking', () => {
+    const near = rally({ swingAt: [] })
+    const raw: RawFrame[] = near.map((f, i) => {
+      const far = body({ cx: 0.2 + i * 0.001, hipY: 0.4 }).map((p) => ({ ...p, y: 0.2 + (p.y - 0.2) * 0.5 }))
+      const people = i % 2 ? [f.landmarks!, far] : [far, f.landmarks!]
+      return { t: f.t, people, world: people.map(worldOf) }
+    })
+    const tracks = buildTracks(raw, 1)
+    const nearWorld = worldOf(near[10].landmarks!)
+    expect(tracks[0].frames[10].world![LM.leftShoulder]).toEqual(nearWorld[LM.leftShoulder])
+  })
+})

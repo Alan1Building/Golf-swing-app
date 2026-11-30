@@ -26,6 +26,9 @@ dist-ssr
 # Copied from node_modules by scripts/copy-mediapipe.mjs
 public/mediapipe/
 
+# Downloaded by scripts/fetch-models.mjs (too big for the repository)
+public/models/pose_landmarker_heavy.task
+
 # Built by npm run build:cloud
 cloud/dist/
 __pycache__/

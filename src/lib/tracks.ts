@@ -86,7 +86,8 @@ type Open = {
   vel: P
   lastIndex: number
   torso: number
-  hits: Map<number, Point[]>
+  /** Frame index to the index of this player among that frame's people. */
+  hits: Map<number, number>
   looks: Map<number, number[]>
   /** Running colour signature (per-number moving average), or null before any colours are seen. */
   look: number[] | null
@@ -165,7 +166,7 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
       t.last = person.c
       t.lastIndex = i
       t.torso = t.torso * 0.8 + person.torso * 0.2
-      t.hits.set(i, person.lm)
+      t.hits.set(i, p)
       if (person.look) t.looks.set(i, person.look)
       blendLook(t, person.look)
     }
@@ -177,7 +178,7 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
         vel: { x: 0, y: 0 },
         lastIndex: i,
         torso: person.torso,
-        hits: new Map([[i, person.lm]]),
+        hits: new Map([[i, p]]),
         looks: new Map(),
         look: null,
         lookCount: 0,
@@ -195,8 +196,8 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
     if (cut === null) continue
     const t = tracks[k]
     const later: Open = { ...t, id: nextId++, hits: new Map(), looks: new Map(), look: null, lookCount: 0 }
-    for (const [i, lm] of [...t.hits]) if (i >= cut) {
-      later.hits.set(i, lm)
+    for (const [i, k] of [...t.hits]) if (i >= cut) {
+      later.hits.set(i, k)
       t.hits.delete(i)
     }
     for (const [i, l] of [...t.looks]) if (i >= cut) {
@@ -213,9 +214,9 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
   // where the earlier one left off. Best match first, until none is left.
   const first = (t: Open) => Math.min(...t.hits.keys())
   const lastOf = (t: Open) => Math.max(...t.hits.keys())
-  const centerAt = (t: Open, i: number) => hipCenter(t.hits.get(i)!, aspect)
+  const centerAt = (t: Open, i: number) => hipCenter(raw[i].people[t.hits.get(i)!], aspect)
   const medianSize = (t: Open) => {
-    const s = [...t.hits.values()].map((lm) => torsoLength(lm, aspect)).sort((a, b) => a - b)
+    const s = [...t.hits].map(([i, k]) => torsoLength(raw[i].people[k], aspect)).sort((a, b) => a - b)
     return s[Math.floor(s.length / 2)] ?? 0
   }
   const typical = new Map<Open, number[] | null>()
@@ -260,7 +261,7 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
       }
     if (!best) break
     const { a, b } = best
-    for (const [i, lm] of b.hits) a.hits.set(i, lm)
+    for (const [i, k] of b.hits) a.hits.set(i, k)
     for (const [i, l] of b.looks) a.looks.set(i, l)
     if (lastOf(b) > a.lastIndex) {
       a.torso = b.torso
@@ -277,7 +278,12 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
       const look = typicalOf(t)
       return {
         id: t.id,
-        frames: raw.map((f, i) => ({ t: f.t, landmarks: t.hits.get(i) ?? null })),
+        frames: raw.map((f, i): PoseFrame => {
+          const k = t.hits.get(i)
+          if (k === undefined) return { t: f.t, landmarks: null }
+          const world = f.world?.[k]
+          return world ? { t: f.t, landmarks: f.people[k], world } : { t: f.t, landmarks: f.people[k] }
+        }),
         coverage: t.hits.size / n,
         size: medianSize(t),
         ...(look ? { look } : {}),

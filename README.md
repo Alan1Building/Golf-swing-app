@@ -17,7 +17,7 @@ A free web app that gives pickleball players feedback on how their whole body mo
 - **Map the court**: the app finds the court lines by itself and shows your path on a top-down court, distance covered, top speed and time at the kitchen line. When it isn't sure it asks you to check, and you can always tap the four corners instead.
 - **Draw** lines, angles (with degrees) and circles over the video.
 
-Everything runs in the browser. Videos are never uploaded. Body tracking uses Google's free [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) model (Apache 2.0), served from this site.
+Everything runs in the browser. Videos are never uploaded. Body tracking uses Google's free [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) heavy model (Apache 2.0), which finds each body's joints in 3D, served from this site.
 
 On iPhone, open the site in Safari and use **Share → Add to Home Screen** to install it like an app.
 
@@ -25,9 +25,10 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 
 | File | What it does |
 | --- | --- |
-| `src/lib/pose.ts` | Runs MediaPipe on every frame (30 per second, first 30 seconds), finding up to four people. |
+| `src/lib/pose.ts` | Runs MediaPipe's heavy pose model on every frame (30 per second, first 30 seconds), finding up to four people, each as points on the picture and as a 3D skeleton. |
 | `src/lib/tracks.ts` | Links people across frames into players and guesses which one filmed themselves. |
 | `src/lib/body.ts` | Cleans up landmarks (fills gaps, smooths jitter) and shared geometry. |
+| `src/lib/body3d.ts` | The 3D skeleton: cleans it up the same way, puts back left and right when the tracker swaps them, and measures turns, side bends and joint angles that hold from any camera angle. |
 | `src/lib/movement.ts` | Finds shots from paddle-hand speed, detects camera angle and paddle hand, builds the shared context and runs the checks. |
 | `docs/movement-principles.md` | The movement principles and measurement rules the checks implement. |
 | `src/lib/checks/` | The movement checks, grouped by file (strokes, posture, feet, flow). Each is a small function that returns metrics with plain-language feedback; `index.ts` lists them and explains the gating rules. Add new checks here. |
@@ -51,7 +52,7 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `src/ui/stagePlaces.ts` | Places the sports art around the empty panes' words at any window size, measured from the real panes. |
 | `src/assets/brand/`, `src/assets/fonts/` | The Paideia Kinesis wordmark (porcelain chrome SVGs, one-line and stacked) and the self-hosted Messapia headline font. Body text is Hanken Grotesk Light, bundled from `@fontsource-variable/hanken-grotesk`. All fonts are under the SIL Open Font License; the licence sits beside each font. |
 
-All measurements are 2D estimates from a single camera, scaled by the player's torso length so camera distance doesn't matter.
+All measurements are estimates from a single camera. Turns and side bends come from the 3D skeleton, so they work from any angle; distances on the picture are scaled by the player's torso length so camera distance doesn't matter.
 
 ## Run it locally
 
@@ -60,7 +61,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. `npm test` runs the unit tests and `npm run build` makes a production build in `dist/`.
+Then open the address it prints. `npm test` runs the unit tests and `npm run build` makes a production build in `dist/`. Before `dev` and `build`, `scripts/fetch-models.mjs` downloads the heavy pose model, too big for the repository, into `public/models/` (from this repository's `models-v1` release, or Google's copy) and checks them.
 
 ## Deploy
 
