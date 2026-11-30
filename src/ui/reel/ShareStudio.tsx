@@ -4,13 +4,13 @@
  * the browser and saved as files (or sent to the share sheet on phones).
  */
 import { Check, Download, Film, Image as ImageIcon, LoaderCircle, Share2, Sparkles, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { reelPlan, type Moment } from '../../lib/reel'
 import type { MovementScore } from '../../lib/sessionSummary'
 import { Seg } from '../controls'
 import { formatTime } from '../format'
 import { FORMAT_LABEL, type ClipTrack, type Format } from './compose'
-import { onOverlaysChange, reelOverlays } from './overlays'
+import { LINES_OVERLAY, type ReelOverlay } from './overlays'
 import { canvasBlob, renderCard, renderReel, saveFile } from './render'
 
 export type StudioTab = 'reel' | 'card'
@@ -33,16 +33,10 @@ const MAX = 4
 const keyOf = (m: Moment) => `${m.clipId}:${m.index}`
 const canShareFiles = typeof navigator !== 'undefined' && !!navigator.canShare && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
 
-function useOverlays() {
-  return useSyncExternalStore(onOverlaysChange, reelOverlays, reelOverlays)
-}
-
 export default function ShareStudio(p: Props) {
   const [tab, setTab] = useState<StudioTab>(p.tab)
   const [fmt, setFmt] = useState<Format>('story')
-  const overlays = useOverlays()
-  const [overlayId, setOverlayId] = useState<string | null>(null)
-  const overlay = overlays.find((o) => o.id === overlayId) ?? overlays[0]
+  const overlay = LINES_OVERLAY
   const [chosen, setChosen] = useState<Moment[]>(p.picked)
   const best = chosen[0] ?? p.moments[0] ?? null
 
@@ -84,12 +78,6 @@ export default function ShareStudio(p: Props) {
               <span className="share-label">Shape</span>
               <Seg label="Shape" value={fmt} onChange={setFmt} options={(['story', 'square'] as Format[]).map((f) => ({ value: f, label: FORMAT_LABEL[f] }))} />
             </div>
-            {overlays.length > 1 && (
-              <div className="share-field">
-                <span className="share-label">On the body</span>
-                <Seg label="Body overlay" value={overlay.id} onChange={setOverlayId} options={overlays.map((o) => ({ value: o.id, label: o.label }))} />
-              </div>
-            )}
             <div className="share-field">
               <span className="share-label">{tab === 'reel' ? `Moments in the reel (up to ${MAX})` : 'The moment on the card'}</span>
               <ul className="share-moments">
@@ -130,7 +118,7 @@ export default function ShareStudio(p: Props) {
           {tab === 'card' ? (
             <CardPane key={`card-${fmt}`} {...p} fmt={fmt} moment={best} overlay={overlay} />
           ) : (
-            <ReelPane key={`reel-${fmt}-${overlay.id}-${chosen.map((m) => m.t).join()}`} {...p} fmt={fmt} inReel={chosen} overlay={overlay} />
+            <ReelPane key={`reel-${fmt}-${chosen.map((m) => m.t).join()}`} {...p} fmt={fmt} inReel={chosen} overlay={overlay} />
           )}
         </div>
       </div>
@@ -138,7 +126,7 @@ export default function ShareStudio(p: Props) {
   )
 }
 
-type PaneProps = Props & { fmt: Format; overlay: ReturnType<typeof reelOverlays>[number] }
+type PaneProps = Props & { fmt: Format; overlay: ReelOverlay }
 
 function CardPane({ fmt, moment, overlay, score, day, tracks, urls }: PaneProps & { moment: Moment | null }) {
   const ref = useRef<HTMLCanvasElement>(null)
