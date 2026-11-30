@@ -132,6 +132,8 @@ export type Rep = {
 }
 
 export type RepPair = {
+  /** Drives ranked by the ground-up wave, or (in a session of only soft shots) dinks and resets ranked by how quiet the body stayed. */
+  kind: 'power' | 'soft'
   best: Rep
   /** The rep most worth working on; null with only one rep to show. */
   worst: Rep | null
@@ -157,11 +159,38 @@ export function pickReps(reports: ClipReport[]): RepPair | null {
       if (seq && shot.power && RANKABLE.includes(seq.verdict)) reps.push({ clipId, index, shot, seq, t: offset + shot.t })
     })
   }
-  if (!reps.length) return null
+  if (!reps.length) return pickSoftReps(reports)
   const best = [...reps].sort((a, b) => b.seq.score - a.seq.score || b.shot.speed - a.shot.speed)[0]
-  if (reps.length < 2) return { best, worst: null, same: false }
+  if (reps.length < 2) return { kind: 'power', best, worst: null, same: false }
   const worst = [...reps].filter((r) => r !== best).sort((a, b) => a.seq.score - b.seq.score || WORSE[a.seq.verdict] - WORSE[b.seq.verdict] || a.shot.speed - b.shot.speed)[0]
-  return { best, worst, same: worst.seq.score === best.seq.score && worst.seq.verdict === best.seq.verdict }
+  return { kind: 'power', best, worst, same: worst.seq.score === best.seq.score && worst.seq.verdict === best.seq.verdict }
+}
+
+/** How much the trunk turned in a shot: the faster of the hips' and chest's peak turning speeds. */
+export const trunkTurn = (seq: ShotSequence) => Math.max(0, ...seq.links.filter((l) => l.link === 'hips' || l.link === 'chest').map((l) => l.speed))
+
+/** Two soft shots only count as different when one turned the trunk this much more than the other. */
+const SOFT_DIFFERENT = 1.3
+
+/**
+ * With no drives to time, soft shots stand in: the best is the one where the
+ * body stayed quietest (a short swing, chest still), the other the one with
+ * the most trunk turn, which a dink or reset doesn't need.
+ */
+function pickSoftReps(reports: ClipReport[]): RepPair | null {
+  const reps: Rep[] = []
+  for (const { clipId, report, offset } of reports) {
+    report.shots.forEach((shot, index) => {
+      const seq = report.sequences[index]
+      if (seq && !shot.power && seq.verdict === 'soft' && seq.links.length) reps.push({ clipId, index, shot, seq, t: offset + shot.t })
+    })
+  }
+  if (!reps.length) return null
+  const sorted = [...reps].sort((a, b) => trunkTurn(a.seq) - trunkTurn(b.seq))
+  const best = sorted[0]
+  if (reps.length < 2) return { kind: 'soft', best, worst: null, same: false }
+  const worst = sorted[sorted.length - 1]
+  return { kind: 'soft', best, worst, same: trunkTurn(worst.seq) < trunkTurn(best.seq) * SOFT_DIFFERENT + 20 }
 }
 
 export type ChainRead = {

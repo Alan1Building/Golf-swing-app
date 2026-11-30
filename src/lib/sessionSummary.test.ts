@@ -120,10 +120,22 @@ describe('pickReps', () => {
     expect(pair.same).toBe(false)
   })
 
-  it('leaves out soft and unreadable shots', () => {
-    expect(pickReps([clip('a', report([], [['soft', 6], ['unclear', 20]]))])).toBeNull()
+  it('ranks drives without soft or unreadable shots', () => {
+    expect(pickReps([clip('a', report([], [['unclear', 20]]))])).toBeNull()
     const one = pickReps([clip('a', report([], [['soft', 6], ['wave', 20]]))])!
+    expect(one.kind).toBe('power')
     expect(one.worst).toBeNull()
+  })
+
+  it('falls back to soft shots, quietest body first', () => {
+    const r = report([], [['soft', 6], ['soft', 7], ['soft', 8]])
+    const turn = [300, 90, 160]
+    r.sequences.forEach((s, i) => (s.links = [{ link: 'chest', curve: [], peak: 0, speed: turn[i], quiet: false, clear: true }]))
+    const pair = pickReps([clip('a', r)])!
+    expect(pair.kind).toBe('soft')
+    expect(pair.best.index).toBe(1)
+    expect(pair.worst!.index).toBe(0)
+    expect(pair.same).toBe(false)
   })
 
   it('says when two reps read the same', () => {

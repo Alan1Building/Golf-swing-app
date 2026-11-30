@@ -10,7 +10,7 @@
 import { ArrowRight, Footprints, LoaderCircle, Play, Sparkles, Target, UserRound, Waves } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { sessionFocus } from '../lib/coaching'
-import { chainRead, GROUP_SHORT, mergeReports, movementScore, pickReps, type ClipReport, type Rep } from '../lib/sessionSummary'
+import { chainRead, GROUP_SHORT, mergeReports, movementScore, pickReps, type ClipReport, type Rep, type RepPair } from '../lib/sessionSummary'
 import { verdictOf } from '../lib/sequencing'
 import { derive, restoreAnalysis, type Derived } from './analysis'
 import { useCloud } from './cloudContext'
@@ -193,12 +193,13 @@ export default function SessionView() {
         {reps && (
           <section className="session-block">
             <h2 className="block-title">
-              <Sparkles size={15} /> {reps.worst ? (reps.same ? 'Your fastest and slowest drives' : 'Your best rep, and one to work on') : 'Your best rep'}
+              <Sparkles size={15} /> {repTitle(reps)}
             </h2>
-            {reps.same && <p className="block-note">Every drive we could time read the same way, so here they differ only in pace.</p>}
+            {reps.kind === 'soft' && <p className="block-note">No drives to time in this session, so here are your soft shots, judged by how calm and compact the body stayed.</p>}
+            {reps.same && <p className="block-note">{reps.kind === 'soft' ? 'Your soft shots all looked about as calm as each other.' : 'Every drive we could time read the same way, so here they differ only in pace.'}</p>}
             <div className={reps.worst ? 'reps two' : 'reps'}>
-              <RepCard rep={reps.best} row={rowOf(reps.best.clipId)} kind="best" />
-              {reps.worst && <RepCard rep={reps.worst} row={rowOf(reps.worst.clipId)} kind={reps.same ? 'other' : 'worst'} />}
+              <RepCard rep={reps.best} row={rowOf(reps.best.clipId)} kind="best" soft={reps.kind === 'soft'} />
+              {reps.worst && <RepCard rep={reps.worst} row={rowOf(reps.worst.clipId)} kind={reps.same ? 'other' : 'worst'} soft={reps.kind === 'soft'} />}
             </div>
           </section>
         )}
@@ -234,6 +235,15 @@ export default function SessionView() {
                 </div>
               </div>
             </div>
+          </section>
+        )}
+
+        {!chain && reports.some((r) => r.report.shots.length > 0) && (
+          <section className="session-block">
+            <h2 className="block-title">
+              <Waves size={15} /> How the wave travelled
+            </h2>
+            <p className="block-note">Every shot this session was soft, where a short, quiet swing is right. The ground-up wave shows up once there are drives and serves to time.</p>
           </section>
         )}
 
@@ -309,7 +319,20 @@ function ChainBar({ chain }: { chain: NonNullable<ReturnType<typeof chainRead>> 
   )
 }
 
-function RepCard({ rep, row, kind }: { rep: Rep; row: Row | undefined; kind: 'best' | 'worst' | 'other' }) {
+function repTitle(reps: RepPair): string {
+  const what = reps.kind === 'soft' ? 'soft shot' : 'rep'
+  if (!reps.worst) return `Your best ${what}`
+  if (reps.same) return reps.kind === 'soft' ? 'Two of your soft shots' : 'Your fastest and slowest drives'
+  return `Your best ${what}, and one to work on`
+}
+
+const SOFT_LINE = {
+  best: 'Calm and compact: the body stayed quiet and the paddle did the touch. This is the feel to repeat.',
+  worst: 'More body turn than a soft shot needs. Keep the chest quiet, keep the swing short and lift with your legs.',
+  other: 'A calm, compact soft shot.',
+}
+
+function RepCard({ rep, row, kind, soft }: { rep: Rep; row: Row | undefined; kind: 'best' | 'worst' | 'other'; soft: boolean }) {
   const ws = useWorkspace()
   const source = row ? ws.sourceOf(row.clip) : null
   const d = row?.derived
@@ -317,14 +340,14 @@ function RepCard({ rep, row, kind }: { rep: Rep; row: Row | undefined; kind: 'be
   return (
     <article className={`rep ${kind}`}>
       <div className="rep-head">
-        <span className="rep-label">{kind === 'best' ? 'Best rep' : kind === 'worst' ? 'Work on this one' : 'Another drive'}</span>
+        <span className="rep-label">{kind === 'best' ? 'Best rep' : kind === 'worst' ? 'Work on this one' : soft ? 'Another soft shot' : 'Another drive'}</span>
         <VerdictChip seq={rep.seq} />
       </div>
       <div className="rep-main">
         <RepPreview url={source.url} t={rep.t} frames={d.frames} offset={d.offset} aspect={source.aspect} hand={d.report?.hand ?? 'right'} label={`${kind === 'best' ? 'Best' : 'Other'} rep, slowed down`} />
         <div className="rep-side">
           <SequenceGraph seq={rep.seq} compact />
-          <p className="rep-line">{rep.seq.line}</p>
+          <p className="rep-line">{soft ? SOFT_LINE[kind] : rep.seq.line}</p>
           <button className="btn small ghost rep-open" onClick={() => ws.openAt(row.clip.id, rep.t - 0.8)}>
             <Play size={13} /> Watch in the tools
           </button>
