@@ -38,6 +38,7 @@ const report = (metrics: Metric[], shots: [Verdict, number][] = [], warnings: st
   autoHand: 'right',
   shots: shots.map(([v, speed], i): Shot => ({ frame: i * 30, t: i, power: v !== 'soft', speed })),
   sequences: shots.map(([v]) => seq(v, v !== 'soft')),
+  speeds: { hips: [], chest: [], shoulder: [], arm: [], paddle: [] },
   metrics,
   focus: null,
   threeD: true,
