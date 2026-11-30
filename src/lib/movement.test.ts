@@ -118,6 +118,23 @@ describe('movement report', () => {
     expect(metric(r, 'hip-hinge')).toBeUndefined()
   })
 
+  it('times each link of a ground-up swing in order', () => {
+    const r = analyzeMovement(rally(), 1)!
+    expect(r.sequences).toHaveLength(r.shots.length)
+    for (const q of r.sequences) {
+      expect(q.verdict).toBe('wave')
+      const peak = (l: string) => q.links.find((x) => x.link === l)!.peak
+      expect(peak('hips')).toBeLessThan(peak('chest'))
+      expect(peak('chest')).toBeLessThan(peak('arm'))
+      expect(q.spread).toBeGreaterThan(0.05)
+    }
+  })
+
+  it('reads an arms-only swing as the arm doing the work', () => {
+    const r = analyzeMovement(rally({ style: 'arms' }), 1)!
+    expect(r.sequences.every((q) => q.verdict === 'arm-only')).toBe(true)
+  })
+
   it('flags an arms-only swing', () => {
     const r = analyzeMovement(rally({ style: 'arms' }), 1)!
     expect(metric(r, 'sequence')?.status).toBe('work')

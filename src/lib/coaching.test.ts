@@ -21,6 +21,7 @@ const report = (metrics: Metric[]): MovementReport => ({
   hand: 'right',
   autoHand: 'right',
   shots: [],
+  sequences: [],
   metrics,
   focus: null,
   threeD: false,

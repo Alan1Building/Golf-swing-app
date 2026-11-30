@@ -3148,6 +3148,157 @@ kbd {
   }
 }
 
+/* Ground-up sequencing: a lane per link, lavender speed silk, gold beads at each peak. */
+.seq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.seq-verdict {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+}
+.seq-verdict.good {
+  color: var(--gold-2);
+  border-color: rgba(220, 184, 108, 0.55);
+  background: rgba(220, 184, 108, 0.08);
+}
+.seq-verdict.ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.seq-verdict.work {
+  color: var(--work);
+  border-color: color-mix(in srgb, var(--work) 45%, transparent);
+}
+.seq-graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(243, 220, 164, 0.06), rgba(243, 220, 164, 0) 60%),
+    linear-gradient(180deg, #121438 0%, #0f1131 100%);
+  border: 1px solid var(--line);
+  overflow: visible;
+}
+.seq-graph.compact {
+  background: rgba(7, 8, 25, 0.35);
+}
+.seq-base {
+  stroke: var(--line-2);
+  stroke-width: 0.6;
+}
+.seq-label {
+  fill: var(--text-2);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.seq-graph.compact .seq-label {
+  font-size: 9.5px;
+}
+.seq-curve {
+  fill: none;
+  stroke: var(--peri-2);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.seq-row.quiet .seq-curve {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+.seq-row.quiet .seq-label {
+  fill: var(--text-3);
+}
+.seq-quiet {
+  fill: var(--text-3);
+  font-size: 9.5px;
+  font-style: italic;
+}
+.seq-contact {
+  stroke: var(--pearl-2);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 3;
+  opacity: 0.55;
+}
+.seq-contact-label,
+.seq-tick {
+  fill: var(--text-3);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+.seq-thread {
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  opacity: 0.9;
+}
+.seq-thread.bad {
+  stroke: var(--work);
+  stroke-dasharray: 3 2;
+}
+.seq-bead circle {
+  fill: var(--gold-2);
+}
+.seq-bead .seq-bead-glow {
+  fill: var(--gold);
+  opacity: 0.7;
+}
+.seq-bead.bad circle {
+  fill: var(--work);
+}
+.seq-line {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.seq-picker .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.seq-dot {
+  display: inline-block;
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.seq-dot.good {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(220, 184, 108, 0.7);
+}
+.seq-dot.ok {
+  background: var(--ok);
+}
+.seq-dot.work {
+  background: var(--work);
+}
+.seq-figure {
+  margin: 9px 0 0;
+}
+.seq-figure figcaption {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
 /* ---- Full sessions in the cloud ------------------------------------------ */
 .cloud-cards {
   display: grid;
