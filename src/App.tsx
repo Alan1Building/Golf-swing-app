@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import GuidedRecorder from './components/GuidedRecorder'
 import SwingViewer from './components/SwingViewer'
 import { loadPoseLandmarker } from './lib/pose'
 
@@ -7,6 +8,7 @@ type Clip = { url: string; name: string }
 export default function App() {
   const [clip, setClip] = useState<Clip | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [recording, setRecording] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => {
@@ -16,6 +18,7 @@ export default function App() {
   function openFile(file: File | undefined) {
     if (!file) return
     if (!file.type.startsWith('video/') && !/\.(mov|mp4|m4v|webm)$/i.test(file.name)) return
+    setRecording(false)
     setClip({ url: URL.createObjectURL(file), name: file.name })
     // Start fetching the body-tracking model in the background.
     void loadPoseLandmarker().catch(() => {})
@@ -28,9 +31,15 @@ export default function App() {
           <span className="logo" aria-hidden>⛳</span>
           <span>Golf Swing App</span>
         </div>
-        {clip && (
-          <button className="ghost" onClick={() => inputRef.current?.click()}>
-            New video
+        {(clip || recording) && (
+          <button
+            className="ghost"
+            onClick={() => {
+              setRecording(false)
+              setClip(null)
+            }}
+          >
+            New swing
           </button>
         )}
       </header>
@@ -47,7 +56,9 @@ export default function App() {
       />
 
       <main>
-        {clip ? (
+        {recording ? (
+          <GuidedRecorder onDone={(f) => openFile(f)} onCancel={() => setRecording(false)} />
+        ) : clip ? (
           <SwingViewer key={clip.url} src={clip.url} fileName={clip.name} />
         ) : (
           <section className="welcome">
@@ -56,6 +67,16 @@ export default function App() {
               Film or upload a swing, slow it down, draw lines and angles, and let body tracking map your
               movement. Everything runs on your device.
             </p>
+            <button
+              className="primary big"
+              onClick={() => {
+                setClip(null)
+                setRecording(true)
+              }}
+            >
+              Record with live guide
+            </button>
+            <p className="hint center">Checks your framing, distance and camera angle before you swing.</p>
             <div
               className={dragOver ? 'drop over' : 'drop'}
               onClick={() => inputRef.current?.click()}
@@ -75,8 +96,8 @@ export default function App() {
                 if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
               }}
             >
-              <strong>Film or choose a swing video</strong>
-              <span>On a phone you can record right now. On a computer, drop a video here.</span>
+              <strong>Upload a swing video</strong>
+              <span>Pick one from your phone, including Slo-mo videos, or drop one here on a computer.</span>
             </div>
             <div className="tips">
               <h2>Filming tips</h2>
