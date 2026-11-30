@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { shotJump, skipTo } from '../lib/highlights'
 import { analyzeClip, cancelAnalysis, highlightsOf, restoreAnalysis } from './analysis'
 import { WorkspaceContext, type Workspace } from './context'
-import { deleteClip, loadLibrary, loadSession, saveClips, saveSession, saveSource } from './library'
+import { deleteClip, loadLibrary, loadMe, loadSession, saveClips, saveMe, saveSession, saveSource } from './library'
 import { grabFrame, probe, releaseSource, setVideoRate } from './media'
 import { clipLength, initialState, newClip, reducer, uid, type Clip, type Source, type State } from './model'
 
@@ -13,7 +13,7 @@ const MAX_DRIFT = 0.12
 const isVideo = (f: File) => f.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(f.name)
 
 export default function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState)
+  const [state, dispatch] = useReducer(reducer, undefined, () => ({ ...initialState(), me: loadMe() }))
   const [videos, setVideos] = useState<(HTMLVideoElement | null)[]>([null, null, null, null])
   const [persistent, setPersistent] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -54,6 +54,10 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     const id = setTimeout(() => void saveClips(state.clips), 400)
     return () => clearTimeout(id)
   }, [state.clips, loaded])
+
+  useEffect(() => {
+    if (loaded) saveMe(state.me)
+  }, [state.me, loaded])
 
   useEffect(() => {
     if (loaded) saveSession(state.panes.map((p) => p.clipId), state.layout)

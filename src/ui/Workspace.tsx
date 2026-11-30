@@ -125,7 +125,7 @@ export default function Workspace() {
       else if (k === 's' && clip && v) dispatch({ type: 'split', id: clip.id, at: v.currentTime })
       else if (k === 'n') ws.jumpShot(state.active, 1)
       else if (k === 'p') ws.jumpShot(state.active, -1)
-      else if (e.key === 'Escape') dispatch({ type: 'set', patch: { tool: 'none', markingCourt: false } })
+      else if (e.key === 'Escape') dispatch({ type: 'set', patch: { tool: 'none', markingCourt: false, picking: null } })
       else if (k === '1' || k === '2' || k === '4') dispatch({ type: 'set', patch: { layout: Number(k) as Layout } })
     }
     window.addEventListener('keydown', onKey)
