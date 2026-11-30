@@ -83,7 +83,7 @@ const STEPS: Step[] = [
           Tracking every player, frame by frame, right here on your device. {Math.round(c.progress * 100)}% done. You can keep watching the clip meanwhile.
         </>
       ) : c.hasClip ? (
-        <>Press the gold button. Body tracking runs on your device, so it takes about as long as the clip and nothing is uploaded.</>
+        <>Press the gold button. Body tracking runs on your device, so it takes about twice as long as the clip and nothing is uploaded.</>
       ) : (
         <>Once a clip is in, the gold button tracks how your whole body moves through every shot. It runs on your device, so nothing is uploaded.</>
       ),
