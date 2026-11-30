@@ -124,3 +124,39 @@ export function placeSports(geo: StageGeo, layout: Layout): SportPlaces {
   }
 }
 
+
+/** The panes' boxes on a phone, where one and two panes stack in a single column. */
+export function phonePaneBoxes(p: Box, gap: number, layout: Layout): Box[] {
+  if (layout === 4) return paneBoxes(p, gap, 4)
+  if (layout === 1) return [p]
+  const h = (p.h - gap) / 2
+  return [0, 1].map((i) => ({ x: p.x, y: p.y + i * (h + gap), w: p.w, h }))
+}
+
+/**
+ * On a phone the panes are narrow and tall, so the words fill their width and the
+ * only open space is the band across the top of the first pane, above the words.
+ * The three sports sit there as a row of small jewels: the paddle on the left
+ * sending its lob up and across, the flag in the middle, and the hoop on the right.
+ * With four small panes, only the paddle stays, in the gap between the columns.
+ */
+export function placeSportsPhone(geo: StageGeo, layout: Layout): SportPlaces {
+  const panes = phonePaneBoxes(geo.panes, geo.gap, layout)
+  const first = panes[0]
+  const unit = clamp(first.w / 380, 0.75, 1.3)
+  if (layout === 4) {
+    return {
+      pickleball: paddle(geo.panes.x + geo.panes.w / 2, first.y + first.h * 0.8, 6, 0.24 * unit, geo),
+      hoop: { x: 0, y: 0, turn: 0, scale: 0.3, hidden: true },
+      golf: { x: 0, y: 0, turn: 0, scale: 0.3, hidden: true },
+    }
+  }
+  const s = (layout === 1 ? 1 : 0.85) * unit
+  const hs = 0.3 * s
+  const gs = 0.3 * s
+  return {
+    pickleball: paddle(first.x + 46 * s, first.y + 116 * s, 14, 0.32 * s, geo),
+    golf: { x: first.x + first.w * 0.5 + 8 * s, y: first.y + 92 * s, turn: 0, scale: gs },
+    hoop: { x: first.x + first.w - 16 - BOARD.half * hs, y: first.y + 14 + BOARD.top * hs, turn: 0, scale: hs },
+  }
+}

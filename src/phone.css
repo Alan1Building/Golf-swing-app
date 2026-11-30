@@ -1,0 +1,947 @@
+/*
+ * Phones: one screen at a time, picked from a tab bar at the bottom, built from
+ * exactly the same surfaces as the computer layout (grain, eased lavender glows,
+ * indigo deepening to navy, pearl and gold leaf, gold hairlines with a glint).
+ * Nothing here adds a colour; it only rearranges and resizes.
+ *
+ * Screens (class on .ws): ph-session (the summary), ph-watch (video and feedback),
+ * ph-tools (video and its tools) and ph-clips (the library). The breakpoint matches
+ * PHONE_QUERY in ui/phone.ts.
+ */
+
+@media (max-width: 960px) {
+  .ws.is-phone {
+    --nav-h: 66px;
+    --top-h: 54px;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+
+  /* ---- Top bar: the mark, the logo, and the few controls that apply here ---- */
+  .is-phone .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    min-height: var(--top-h);
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    /* The page's own night, so content slides under it without a hard edge. */
+    background:
+      var(--grain),
+      linear-gradient(180deg, rgba(12, 13, 45, 0.97) 0%, rgba(11, 12, 41, 0.94) 70%, rgba(10, 11, 37, 0.86) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+  .is-phone .topbar::after {
+    content: '';
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(201, 154, 78, 0) 0%, rgba(201, 154, 78, 0.35) 22%, rgba(247, 228, 178, 0.7) 50%, rgba(201, 154, 78, 0.35) 78%, rgba(201, 154, 78, 0) 100%);
+    filter: drop-shadow(0 0 2px rgba(243, 220, 164, 0.45));
+    pointer-events: none;
+  }
+  .is-phone .brand {
+    flex: 1;
+    gap: 8px;
+  }
+  .is-phone .wordmark {
+    display: block;
+    height: 21px;
+    max-width: 46vw;
+    object-fit: contain;
+    object-position: left center;
+  }
+  .is-phone .app-pill,
+  .is-phone .screen-seg,
+  .is-phone .device-chip,
+  .is-phone .top-right > .btn:not(.guide-btn) {
+    display: none;
+  }
+  .is-phone .top-mid {
+    display: contents;
+  }
+  .is-phone .layout-seg {
+    grid-column: auto;
+    grid-row: auto;
+    flex: none;
+    padding: 2px;
+  }
+  .is-phone .layout-seg button {
+    width: 32px;
+    height: 28px;
+    padding: 0;
+  }
+  .is-phone .layout-seg button span {
+    display: none;
+  }
+  .is-phone:not(.ph-watch):not(.ph-tools) .layout-seg {
+    display: none;
+  }
+  .is-phone .guide-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  .is-phone .guide-btn span {
+    display: none;
+  }
+
+  /* ---- One screen at a time ---- */
+  .is-phone .ws-main,
+  .is-phone .ws-main.on-session {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px 10px 14px;
+  }
+  .is-phone .ws-main > * {
+    display: none;
+  }
+  .is-phone.ph-session .ws-main > .session,
+  .is-phone.ph-watch .ws-main > .center,
+  .is-phone.ph-tools .ws-main > .center,
+  .is-phone.ph-tools .ws-main > .rail,
+  .is-phone.ph-tools .ws-main > .tools,
+  .is-phone.ph-clips .ws-main > .library,
+  .is-phone.ph-clips .ws-main > .install-card {
+    display: flex;
+  }
+  .is-phone .ws-main > .center {
+    order: 1;
+  }
+  .is-phone .ws-main > .rail {
+    order: 2;
+  }
+  .is-phone .ws-main > .tools {
+    order: 3;
+  }
+  .is-phone .ws-main > .install-card {
+    order: 0;
+  }
+
+  /* The summary screen fills the phone and scrolls with the page. */
+  .is-phone .ws-main > .session {
+    flex-direction: column;
+    min-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+    overflow: visible;
+  }
+  .is-phone .session-scroll {
+    height: auto;
+    overflow: visible;
+  }
+
+  /* ---- Watch and Tools: the video on its night-sky stage ---- */
+  .is-phone .stage {
+    padding: 8px;
+    min-height: 0;
+  }
+  .is-phone .panes.n1,
+  .is-phone .panes.n2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .is-phone .pane-frame {
+    width: min(100%, 52dvh * var(--ar));
+  }
+  .is-phone .panes.n2 .pane-frame {
+    width: min(100%, 27dvh * var(--ar));
+  }
+  .is-phone .panes.n4 .pane-frame {
+    width: min(100%, 20dvh * var(--ar));
+  }
+  /* An empty pane is a tall, quiet window onto the splash art. */
+  .is-phone .pane.empty {
+    min-height: calc(100dvh - var(--top-h) - var(--nav-h) - 210px);
+  }
+  .is-phone .panes.n2 .pane.empty {
+    min-height: calc((100dvh - var(--top-h) - var(--nav-h) - 230px) / 2);
+  }
+  .is-phone .panes.n4 .pane.empty {
+    min-height: 150px;
+  }
+  /* Tools: the video stays in view while the tools scroll beneath it. */
+  .is-phone.ph-tools .ws-main > .center {
+    position: sticky;
+    top: calc(var(--top-h) + env(safe-area-inset-top) - 6px);
+    z-index: 12;
+  }
+  .is-phone.ph-tools .summary,
+  .is-phone.ph-tools .tool-pill {
+    display: none;
+  }
+  .is-phone.ph-tools .pane-frame {
+    width: min(100%, 30dvh * var(--ar));
+  }
+  .is-phone.ph-tools .panes.n2 .pane-frame,
+  .is-phone.ph-tools .panes.n4 .pane-frame {
+    width: min(100%, 17dvh * var(--ar));
+  }
+  .is-phone.ph-tools .pane.empty {
+    min-height: 0;
+  }
+
+  /* The transport sits on one row of comfortable touch targets. */
+  .is-phone .transport {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .is-phone .transport::-webkit-scrollbar {
+    display: none;
+  }
+  .is-phone .tool-pill {
+    margin-top: 8px;
+  }
+
+  /* ---- Tools: the five modes as a pearl segmented strip ---- */
+  .is-phone .rail {
+    flex-direction: row;
+    gap: 2px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .is-phone .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .is-phone .rail button {
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 62px;
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+  .is-phone .tools {
+    flex-direction: column;
+    overflow: visible;
+  }
+  .is-phone .tools-body {
+    flex: none;
+    overflow: visible;
+  }
+  .is-phone .tools .cta {
+    position: sticky;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    z-index: 5;
+  }
+
+  /* ---- Clips ---- */
+  .is-phone .ws-main > .library {
+    flex-direction: column;
+    max-height: none;
+    min-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
+  }
+  .is-phone .lib-body {
+    overflow: visible;
+  }
+  .is-phone .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .is-phone .tile.upload {
+    grid-column: span 2;
+  }
+  .is-phone .tile-del {
+    opacity: 1;
+  }
+
+  /* ---- Feedback under the video ---- */
+  .is-phone .summary {
+    height: auto !important;
+  }
+
+  /* ---- Touch: a full-width filmstrip to trim with a thumb ---- */
+  .is-phone .panes.n1 .pane-foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .is-phone .panes.n1 .trim {
+    order: 3;
+    flex-basis: 100%;
+    height: 46px;
+  }
+
+  /* ---- Touch: bigger handles and targets ---- */
+  .is-phone .trim-handle {
+    width: 16px;
+  }
+  .is-phone .trim-handle::before {
+    content: '';
+    position: absolute;
+    inset: -10px -14px;
+  }
+  .is-phone .tp-btn,
+  .is-phone .transport .icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+/* ---- The tab bar ------------------------------------------------------------------ */
+
+.phone-nav {
+  display: none;
+}
+@media (max-width: 960px) {
+  .phone-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    height: calc(var(--nav-h, 66px) + env(safe-area-inset-bottom));
+    padding: 0 6px env(safe-area-inset-bottom);
+    /* The panel surface, frosted: grain, lavender glow from the top, indigo to navy. */
+    background:
+      var(--grain),
+      radial-gradient(120% 140% at 50% 0%, rgba(170, 166, 255, 0.11) 0%, rgba(170, 166, 255, 0.06) 40%, rgba(170, 166, 255, 0) 80%),
+      linear-gradient(180deg, rgba(17, 19, 58, 0.94) 0%, rgba(13, 15, 47, 0.97) 50%, rgba(8, 9, 30, 0.99) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+    border-top: 1px solid rgba(214, 210, 255, 0.12);
+    box-shadow: 0 -18px 40px -24px rgba(2, 2, 12, 0.95);
+  }
+  /* A gold hairline along the top, with the same drifting glint as the panels. */
+  .phone-nav::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background:
+      linear-gradient(90deg, rgba(255, 249, 230, 0), rgba(255, 249, 230, 0.95) 50%, rgba(255, 249, 230, 0)) -30% 0 / 16% 100% no-repeat,
+      linear-gradient(90deg, rgba(201, 154, 78, 0) 0%, rgba(201, 154, 78, 0.45) 18%, rgba(247, 228, 178, 0.85) 50%, rgba(201, 154, 78, 0.45) 82%, rgba(201, 154, 78, 0) 100%);
+    filter: drop-shadow(0 0 2.5px rgba(243, 220, 164, 0.55));
+    animation: pk-glint 13s ease-in-out infinite;
+    animation-delay: -4s;
+    pointer-events: none;
+  }
+  .phone-nav > button {
+    position: relative;
+    height: var(--nav-h, 66px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--text-3);
+    font-size: 10.5px;
+    font-weight: 520;
+    letter-spacing: 0.02em;
+    transition: color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phone-nav > button.on {
+    color: var(--pearl);
+  }
+  .phone-nav > button.on svg {
+    filter: drop-shadow(0 0 8px rgba(192, 191, 255, 0.7));
+  }
+  /* A small pearl bead under the screen you're on. */
+  .phone-nav > button.on::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    width: 18px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--pearl-fill);
+    box-shadow: 0 0 8px rgba(192, 191, 255, 0.7);
+  }
+  .pn-count {
+    position: absolute;
+    top: 9px;
+    left: calc(50% + 7px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--bg-4);
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    font-size: 9.5px;
+    font-style: normal;
+    font-weight: 650;
+    line-height: 14px;
+    text-align: center;
+  }
+  .pn-dot {
+    position: absolute;
+    top: 12px;
+    left: calc(50% + 9px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-2);
+    box-shadow: 0 0 8px rgba(243, 220, 164, 0.9);
+    animation: pn-breathe 1.6s ease-in-out infinite;
+  }
+  @keyframes pn-breathe {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  /* Record: a gold-leaf ring raised above the bar, with a pearl core. */
+  .phone-nav > .pn-record {
+    color: var(--gold-2);
+    justify-content: flex-end;
+    padding-bottom: 9px;
+  }
+  .pn-record-ring {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    width: 58px;
+    height: 58px;
+    margin-left: -29px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--gold-metal);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 -2px 4px rgba(120, 82, 24, 0.35),
+      0 0 0 4px rgba(8, 9, 30, 0.95),
+      0 0 0 5px rgba(243, 220, 164, 0.28),
+      0 10px 26px -6px rgba(220, 184, 108, 0.65);
+  }
+  .pn-record-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--pearl-fill);
+    box-shadow: var(--pearl-shadow);
+  }
+  .pn-record:active .pn-record-ring {
+    transform: scale(0.96);
+  }
+}
+
+/* ---- Install card ------------------------------------------------------------------ */
+
+.install-card {
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 38px 12px 12px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background:
+    var(--grain) padding-box,
+    radial-gradient(120% 160% at 0% 0%, rgba(243, 220, 164, 0.1) 0%, rgba(243, 220, 164, 0.03) 45%, rgba(243, 220, 164, 0) 80%) padding-box,
+    var(--glow-panel) padding-box,
+    linear-gradient(180deg, #14164a 0%, #0f1136 60%, #0b0c2a 100%) padding-box,
+    linear-gradient(180deg, rgba(243, 220, 164, 0.32), rgba(214, 210, 255, 0.08) 70%) border-box;
+  box-shadow: 0 16px 40px -24px rgba(2, 2, 12, 0.9);
+}
+.install-icon img {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 16px -6px rgba(146, 148, 255, 0.5);
+}
+.install-text {
+  flex: 1;
+  min-width: 0;
+}
+.install-text strong {
+  display: block;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+.install-text p {
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.install-text p svg {
+  vertical-align: -2px;
+  color: var(--peri-2);
+}
+.install-text b {
+  color: var(--text);
+  font-weight: 600;
+}
+.install-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-3);
+}
+
+/* ---- The camera ------------------------------------------------------------------- */
+
+.rec {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  /* The same night as the stage, so the picture floats in it. */
+  background:
+    var(--grain),
+    radial-gradient(85% 60% at 50% 40%, #1b1c55 0%, #141546 30%, #0e0f36 60%, #080920 100%);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.rec-top,
+.rec-bottom {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.rec-top-space {
+  width: 38px;
+  flex: none;
+}
+.rec-x {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(7, 8, 26, 0.6);
+  border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.rec-guides {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  margin: 0 auto;
+  background: rgba(7, 8, 26, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.rec-guides button {
+  padding: 0 8px;
+  font-size: 12px;
+}
+.rec-time {
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(7, 8, 26, 0.66);
+  border: 1px solid rgba(243, 220, 164, 0.35);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  color: var(--gold-2);
+}
+.rec-time i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--work);
+  box-shadow: 0 0 10px rgba(255, 142, 164, 0.9);
+  animation: pn-breathe 1.4s ease-in-out infinite;
+}
+
+.rec-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  margin: 0 10px;
+}
+.rec-frame {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(214, 210, 255, 0.16),
+    0 24px 60px -24px rgba(0, 0, 0, 0.95);
+}
+.rec-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.is-recording .rec-frame {
+  box-shadow:
+    0 0 0 1.5px rgba(243, 220, 164, 0.7),
+    0 0 26px -6px rgba(243, 220, 164, 0.6),
+    0 24px 60px -24px rgba(0, 0, 0, 0.95);
+}
+
+/* The framing guide: pearl lines with a gold court edge, soft enough to film through. */
+.rec-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.rec-guide .court,
+.rec-guide .frame {
+  fill: rgba(243, 220, 164, 0.04);
+  stroke: #f3dca4;
+  stroke-width: 1.6px;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(243, 220, 164, 0.6));
+  stroke-linejoin: round;
+}
+.rec-guide .frame {
+  stroke-dasharray: 6 5;
+}
+.rec-guide .soft,
+.rec-guide .ground {
+  fill: none;
+  stroke: rgba(243, 240, 250, 0.7);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 3 4;
+}
+.rec-guide .ground {
+  stroke: rgba(243, 220, 164, 0.8);
+  stroke-dasharray: none;
+}
+.rec-guide .net {
+  fill: none;
+  stroke: rgba(192, 191, 255, 0.85);
+  stroke-width: 1.4px;
+  vector-effect: non-scaling-stroke;
+}
+.rec-guide text {
+  fill: rgba(243, 240, 250, 0.85);
+  font-family: var(--font-body);
+  font-size: 3px;
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: rgba(7, 8, 26, 0.6);
+  stroke-width: 0.6px;
+}
+.is-recording .rec-guide {
+  opacity: 0.35;
+}
+
+/* The level: a pearl line that follows the horizon, gold when it's straight. */
+.rec-level {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.rec-horizon,
+.rec-level-ref {
+  position: absolute;
+  left: -70px;
+  width: 140px;
+  height: 0;
+  top: 0;
+  border-top: 1.5px solid rgba(243, 240, 250, 0.9);
+  filter: drop-shadow(0 0 3px rgba(7, 8, 26, 0.9));
+  transition: transform 0.12s linear;
+}
+.rec-level-ref {
+  left: -100px;
+  width: 200px;
+  border-top: 1px dashed rgba(243, 240, 250, 0.35);
+}
+.rec-level.ok .rec-horizon {
+  border-top-color: #f3dca4;
+  filter: drop-shadow(0 0 6px rgba(243, 220, 164, 0.9));
+}
+.is-recording .rec-level {
+  opacity: 0.4;
+}
+
+.rec-hints {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  pointer-events: none;
+}
+.rec-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(7, 8, 26, 0.68);
+  border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  color: var(--text);
+  pointer-events: auto;
+}
+.rec-hint.gold {
+  color: var(--gold-2);
+  border-color: rgba(243, 220, 164, 0.4);
+}
+.rec-hint .turn {
+  animation: rec-turn 2.4s ease-in-out infinite;
+}
+@keyframes rec-turn {
+  0%,
+  30% {
+    transform: rotate(0);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+.rec-note {
+  position: absolute;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* The shutter: a gold-leaf ring around a pearl core that turns to a rounded square. */
+.rec-bottom {
+  justify-content: space-between;
+  padding: 12px 22px 16px;
+}
+.rec-shutter {
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold-metal);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 5px rgba(120, 82, 24, 0.4),
+    0 0 0 5px rgba(8, 9, 30, 0.9),
+    0 0 0 6px rgba(243, 220, 164, 0.3),
+    0 14px 34px -8px rgba(220, 184, 108, 0.7);
+  transition: transform 0.12s;
+}
+.rec-shutter:active {
+  transform: scale(0.96);
+}
+.rec-shutter > span {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--pearl-fill);
+  box-shadow: var(--pearl-shadow);
+  transition: all 0.22s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.rec-shutter.on > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.rec-side {
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.rec-side svg {
+  width: 42px;
+  height: 42px;
+  padding: 11px;
+  border-radius: 50%;
+  background: rgba(7, 8, 26, 0.55);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+}
+.rec-zoom {
+  width: 72px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.rec-zoom button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(7, 8, 26, 0.55);
+  border: 1px solid var(--line-2);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.rec-zoom button.on {
+  color: var(--gold-2);
+  border-color: rgba(243, 220, 164, 0.5);
+}
+
+/* A sheet over the picture: the panel surface with its gold hairline. */
+.rec-area > .rec-sheet {
+  position: absolute;
+  z-index: 4;
+  width: min(360px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 20px 18px;
+  text-align: center;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background:
+    var(--grain) padding-box,
+    var(--glow-panel) padding-box,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0) 110px) padding-box,
+    linear-gradient(180deg, #14164a 0%, #0f1136 50%, #0a0b26 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.26), rgba(214, 210, 255, 0.07) 140px, rgba(214, 210, 255, 0.05)) border-box;
+  box-shadow: 0 30px 80px -20px rgba(2, 2, 12, 0.95);
+}
+.rec.is-done .rec-bottom {
+  visibility: hidden;
+}
+.rec.is-done .rec-frame {
+  filter: blur(6px) brightness(0.55);
+}
+.rec-sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201, 154, 78, 0) 0%, rgba(201, 154, 78, 0.45) 18%, rgba(247, 228, 178, 0.85) 50%, rgba(201, 154, 78, 0.45) 82%, rgba(201, 154, 78, 0) 100%);
+  filter: drop-shadow(0 0 2.5px rgba(243, 220, 164, 0.55));
+}
+.rec-sheet h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.rec-sheet p {
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rec-sheet > .btn {
+  width: 100%;
+  justify-content: center;
+  height: 42px;
+  font-size: 14px;
+}
+.rec-sheet-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.rec-sheet-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pearl-fill);
+  box-shadow: var(--pearl-shadow);
+  color: #2c2d7a;
+}
+.rec-sheet-icon.ok {
+  background: var(--gold-metal);
+  color: var(--gold-ink);
+}
+
+/* Dimmed while recording: almost black, which saves battery on most phone screens. */
+.rec-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #000;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.rec-dim .rec-time {
+  margin: 0;
+  opacity: 0.55;
+}
+
+/* Sideways phones: controls move to the sides, so the court gets the whole height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rec {
+    flex-direction: row;
+  }
+  .rec-top,
+  .rec-bottom {
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 10px;
+    width: 96px;
+  }
+  .rec-top .rec-guides {
+    flex: none;
+    flex-direction: column;
+    margin: 0;
+    border-radius: 18px;
+  }
+  .rec-top .rec-guides button {
+    white-space: normal;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 6px;
+    line-height: 1.15;
+    font-size: 11px;
+    border-radius: 14px;
+  }
+  .rec-top .rec-time {
+    margin: 0;
+    padding: 0 10px;
+  }
+  .rec-top-space {
+    height: 38px;
+  }
+  .rec-bottom {
+    flex-direction: column-reverse;
+  }
+  .rec-area {
+    margin: 10px 0;
+  }
+}

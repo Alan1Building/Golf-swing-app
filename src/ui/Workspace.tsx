@@ -4,8 +4,13 @@ import { useDerived } from './analysis'
 import { useWorkspace } from './context'
 import Guide from './Guide'
 import { shouldAutoOpen } from './guide'
+import InstallCard from './InstallCard'
 import LibraryPanel from './LibraryPanel'
 import type { Layout } from './model'
+import { usePhone, type PhoneTab } from './phone'
+import PhoneNav from './PhoneNav'
+import Recorder from './Recorder'
+import { recoverTakes } from './recorder'
 import SessionView from './SessionView'
 import StageArt from './StageArt'
 import wordmark from '../assets/brand/paideia-kinesis-b-chrome.svg'
@@ -97,7 +102,53 @@ export default function Workspace() {
   const centerRef = useRef<HTMLDivElement>(null)
   const [center, setCenter] = useState({ w: 0, h: 0 })
   // The guided first run opens on a first visit and from the Guide button any time.
-  const [guide, setGuide] = useState(() => shouldAutoOpen(window.location.search))
+  const [guide, setGuide] = useState(() => shouldAutoOpen(window.location.search) && !new URLSearchParams(window.location.search).has('record'))
+  const phone = usePhone()
+  const [tab, setTab] = useState<PhoneTab>('watch')
+  // The home screen's "Record" shortcut opens straight to the camera.
+  const [recording, setRecording] = useState(() => new URLSearchParams(window.location.search).has('record'))
+
+  // On a phone, the tab bar picks the screen. The session summary and the tools are
+  // the same two screens as on a computer; Watch and Tools both show the video.
+  const goTab = (t: PhoneTab) => {
+    setTab(t)
+    if (t === 'session' && state.screen !== 'session') dispatch({ type: 'set', patch: { screen: 'session' } })
+    if ((t === 'watch' || t === 'tools') && state.screen !== 'tools') dispatch({ type: 'set', patch: { screen: 'tools' } })
+  }
+  // Follow the app when it moves on its own: to the summary after an analysis, and to
+  // the video when a clip opens from the library or a new recording lands.
+  const [seenScreen, setSeenScreen] = useState(state.screen)
+  if (seenScreen !== state.screen) {
+    setSeenScreen(state.screen)
+    if (state.screen === 'session') setTab('session')
+    else if (tab === 'session') setTab('watch')
+  }
+  const activeClipId = state.panes[state.active]?.clipId ?? null
+  const lastClip = useRef(activeClipId)
+  const toWatch = useRef(false)
+  useEffect(() => {
+    if (lastClip.current === activeClipId) return
+    lastClip.current = activeClipId
+    if (activeClipId && (tab === 'clips' || toWatch.current)) {
+      toWatch.current = false
+      setTab('watch')
+      if (state.screen !== 'tools') dispatch({ type: 'set', patch: { screen: 'tools' } })
+    }
+  }, [activeClipId, tab, state.screen, dispatch])
+
+  // A phone opens on one big pane until there's something to compare.
+  const emptyPanes = !state.panes.some((p) => p.clipId)
+  useEffect(() => {
+    if (phone && emptyPanes && state.layout !== 1) dispatch({ type: 'set', patch: { layout: 1 } })
+    // Only when the phone layout first appears or the panes empty, not on every layout change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, emptyPanes])
+
+  // Put back any recording that was cut off (the page closed mid-session).
+  const { addFiles } = ws
+  useEffect(() => {
+    void recoverTakes().then((files) => files.length && addFiles(files))
+  }, [addFiles])
 
   useEffect(() => {
     const el = centerRef.current
@@ -165,7 +216,7 @@ export default function Workspace() {
   }, [activeDerived, ws])
 
   return (
-    <div className="ws">
+    <div className={phone ? `ws is-phone ph-${tab}` : 'ws'}>
       <TopBar onGuide={() => setGuide(true)} />
       <div className={state.screen === 'session' ? 'ws-main on-session' : 'ws-main'}>
         <Rail />
@@ -184,8 +235,19 @@ export default function Workspace() {
           <SummaryBar fitHeight={fitHeight} />
         </div>
         {state.screen === 'session' && <SessionView />}
+        {phone && tab === 'clips' && <InstallCard />}
         <LibraryPanel />
       </div>
+      {phone && <PhoneNav tab={tab} onTab={goTab} onRecord={() => setRecording(true)} />}
+      {recording && (
+        <Recorder
+          onSaved={() => (toWatch.current = true)}
+          onClose={() => {
+            setRecording(false)
+            if (new URLSearchParams(window.location.search).has('record')) window.history.replaceState(null, '', window.location.pathname)
+          }}
+        />
+      )}
       {guide && <Guide onClose={() => setGuide(false)} />}
     </div>
   )
