@@ -57,8 +57,8 @@ export default function FlowMark({ size = 420, density = 1, className }: { size?
       const py = cy + y * 1.15 + ny * width * u + gauss() * 1.6
       const depth = 0.55 + 0.45 * Math.sin(t * 1.5 + 0.6)
       const r = 0.45 + rand() * 0.75 * depth
-      const lime = rand() < 0.06
-      ctx.fillStyle = lime ? `rgba(217, 242, 75, ${0.55 + 0.4 * depth})` : `rgba(236, 238, 245, ${0.18 + 0.62 * depth * rand()})`
+      const gold = rand() < 0.09
+      ctx.fillStyle = gold ? `rgba(240, 210, 140, ${0.5 + 0.45 * depth})` : `rgba(243, 240, 250, ${0.18 + 0.66 * depth * rand()})`
       ctx.beginPath()
       ctx.arc(px, py, r, 0, Math.PI * 2)
       ctx.fill()
@@ -67,7 +67,7 @@ export default function FlowMark({ size = 420, density = 1, className }: { size?
     for (let i = 0; i < N * 0.08; i++) {
       const ang = rand() * Math.PI * 2
       const rr = a * (0.55 + rand() * 0.75)
-      ctx.fillStyle = `rgba(236, 238, 245, ${0.05 + rand() * 0.18})`
+      ctx.fillStyle = rand() < 0.2 ? `rgba(240, 210, 140, ${0.08 + rand() * 0.2})` : `rgba(192, 191, 255, ${0.05 + rand() * 0.18})`
       ctx.beginPath()
       ctx.arc(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.55, 0.3 + rand() * 0.6, 0, Math.PI * 2)
       ctx.fill()

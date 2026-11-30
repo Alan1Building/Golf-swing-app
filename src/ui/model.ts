@@ -82,7 +82,7 @@ export const EMPTY_RAW: RawFrame[] = []
 export const IDLE: Analysis = { status: 'idle', progress: 0, error: null, raw: EMPTY_RAW, range: null }
 
 export const PANE_LETTERS = ['A', 'B', 'C', 'D'] as const
-export const PANE_COLORS = ['#d9f24b', '#7aa8ff', '#ff9f6b', '#f07bd0'] as const
+export const PANE_COLORS = ['#e6c47e', '#9fa3ff', '#e9a6c6', '#8fd3e8'] as const
 
 const DEFAULT_OVERLAYS: Overlays = { skeleton: true, trail: true, court: true }
 
@@ -115,7 +115,7 @@ export function initialState(): State {
     loop: true,
     speed: 0.5,
     tool: 'none',
-    color: '#ffd60a',
+    color: '#f3dca4',
     markingCourt: false,
     courtError: null,
     mode: 'trim',

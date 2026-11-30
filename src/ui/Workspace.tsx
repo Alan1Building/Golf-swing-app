@@ -4,6 +4,7 @@ import { useDerived } from './analysis'
 import { useWorkspace } from './context'
 import LibraryPanel from './LibraryPanel'
 import type { Layout } from './model'
+import StageArt from './StageArt'
 import SummaryBar from './SummaryBar'
 import ToolPill from './ToolPill'
 import ToolsPanel, { Rail } from './ToolsPanel'
@@ -21,8 +22,8 @@ export function BrandMark({ size = 26 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="brand-mark">
       <defs>
         <linearGradient id="pk-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#eaff7a" />
-          <stop offset="1" stopColor="#b8e03a" />
+          <stop offset="0" stopColor="#f7e4b2" />
+          <stop offset="1" stopColor="#c99a4e" />
         </linearGradient>
       </defs>
       <path
@@ -32,7 +33,7 @@ export function BrandMark({ size = 26 }: { size?: number }) {
         strokeWidth="2.6"
         strokeLinecap="round"
       />
-      <circle cx="24.6" cy="16" r="2.2" fill="#eaff7a" />
+      <circle cx="24.6" cy="16" r="2.2" fill="#f3f0fa" />
     </svg>
   )
 }
@@ -95,7 +96,10 @@ export default function Workspace() {
   const paneW = (center.w - 76 - (cols - 1) * 10) / cols - 16
   const chrome = 40 + (state.layout === 4 ? 50 : 58) + 4
   const stageH = rows * (paneW / narrowest + chrome) + (rows - 1) * 10 + 22 + 62
-  const fitHeight = center.h ? Math.round(center.h - Math.max(stageH, center.h * 0.42) - 8) : 260
+  // With no video showing, the panes keep most of the room for the welcome art.
+  const anyClip = state.panes.slice(0, state.layout).some((p) => p.clipId)
+  const minStage = center.h * (anyClip ? 0.42 : 0.66)
+  const fitHeight = center.h ? Math.round(center.h - Math.max(stageH, minStage) - 8) : 260
 
   // Keyboard shortcuts.
   useEffect(() => {
@@ -144,6 +148,7 @@ export default function Workspace() {
         <ToolsPanel />
         <div className="center" ref={centerRef}>
           <div className="stage">
+            <StageArt />
             <div className={`panes n${state.layout}`}>
               {Array.from({ length: state.layout }, (_, i) => (
                 <VideoPane key={state.panes[i].id} index={i} />

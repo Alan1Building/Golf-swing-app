@@ -26,6 +26,7 @@ import { useDerived } from './analysis'
 import { useVideoClock, useWorkspace } from './context'
 import { Card, Seg, Switch } from './controls'
 import CourtDiagram from './CourtDiagram'
+import PanelArt from './PanelArt'
 import { formatTime } from './format'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, clipLength, type ToolMode } from './model'
 
@@ -56,6 +57,7 @@ export default function ToolsPanel() {
   const title = MODES.find(([m]) => m === state.mode)?.[2]
   return (
     <aside className="tools">
+      <PanelArt />
       <div className="tools-head">
         <span className="tools-title">
           {MODES.find(([m]) => m === state.mode)?.[1]}

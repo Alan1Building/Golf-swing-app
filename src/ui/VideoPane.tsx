@@ -75,7 +75,7 @@ export default function VideoPane({ index }: { index: number }) {
     }
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, state.color, s)
-    if (marking && clip.court.taps.length) drawPendingPoints(ctx, clip.court.taps, '#d9f24b', s)
+    if (marking && clip.court.taps.length) drawPendingPoints(ctx, clip.court.taps, '#f3dca4', s)
   }, [clip, video, derived, pane.overlays, busy, drag, shapes, pending, state.color, marking])
 
   const { setVideo } = ws

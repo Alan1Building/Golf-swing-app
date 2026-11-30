@@ -3,6 +3,7 @@ import { useState, type CSSProperties } from 'react'
 import { useWorkspace } from './context'
 import { formatDay, formatTime } from './format'
 import { PANE_COLORS, PANE_LETTERS, clipLength, type Clip } from './model'
+import PanelArt from './PanelArt'
 import { CLIP_MIME } from './VideoPane'
 
 type Filter = 'all' | 'analyzed'
@@ -40,6 +41,7 @@ export default function LibraryPanel() {
         addFiles(e.dataTransfer.files)
       }}
     >
+      <PanelArt />
       <div className="lib-head">
         <div className="tabs">
           <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>
@@ -110,7 +112,7 @@ export default function LibraryPanel() {
                     <div className="tile-foot">
                       <span className="tile-name">{c.name}</span>
                       <span className="tile-meta">
-                        {busy ? <LoaderCircle size={11} className="spin" /> : done ? <Sparkles size={11} className="lime" /> : null}
+                        {busy ? <LoaderCircle size={11} className="spin" /> : done ? <Sparkles size={11} className="gold" /> : null}
                         {formatTime(clipLength(c), false)}
                       </span>
                     </div>

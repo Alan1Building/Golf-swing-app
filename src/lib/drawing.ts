@@ -8,7 +8,7 @@ export type Shape =
   | { kind: 'circle'; center: Point; edge: Point; color: string }
   | { kind: 'angle'; a: Point; vertex: Point; c: Point; color: string }
 
-export const COLORS = ['#ffd60a', '#ff4d6d', '#4cc9f0', '#ffffff']
+export const COLORS = ['#f3dca4', '#ff8ea4', '#a5a8ff', '#ffffff']
 
 type Size = { w: number; h: number }
 
@@ -93,8 +93,12 @@ const visible = (p: Point) => (p.visibility ?? 1) > 0.4
 /** Draws a skeleton. Other players are drawn faintly so the chosen one stands out. */
 function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main: boolean) {
   ctx.lineWidth = main ? Math.max(3, s.w / 200) : Math.max(2, s.w / 350)
-  ctx.strokeStyle = main ? 'rgba(76, 201, 240, 0.95)' : 'rgba(255, 255, 255, 0.35)'
+  ctx.strokeStyle = main ? 'rgba(178, 180, 255, 0.95)' : 'rgba(255, 255, 255, 0.35)'
   ctx.lineCap = 'round'
+  // A soft dark halo keeps the light lines readable over bright courts and shirts.
+  ctx.save()
+  ctx.shadowColor = main ? 'rgba(12, 10, 48, 0.75)' : 'transparent'
+  ctx.shadowBlur = main ? Math.max(3, s.w / 260) : 0
   for (const [i, j] of BODY_CONNECTIONS) {
     const a = lm[i]
     const b = lm[j]
@@ -106,8 +110,9 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main:
     ctx.lineTo(B.x, B.y)
     ctx.stroke()
   }
+  ctx.restore()
   if (!main) return
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = '#f7e4b2'
   const r = Math.max(3, s.w / 220)
   const joints = [LM.nose, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
   for (const k of joints) {
@@ -137,7 +142,7 @@ export function drawPlayers(
     if (lm) drawSkeleton(ctx, lm, s, false)
   }
   if (trailHand !== null) {
-    ctx.strokeStyle = 'rgba(255, 214, 10, 0.9)'
+    ctx.strokeStyle = 'rgba(243, 220, 164, 0.95)'
     ctx.lineWidth = Math.max(2, s.w / 250)
     ctx.beginPath()
     let started = false
@@ -165,7 +170,7 @@ export function drawCourt(
 ) {
   ctx.lineCap = 'round'
   ctx.lineWidth = Math.max(2, s.w / 400)
-  ctx.strokeStyle = 'rgba(82, 214, 138, 0.85)'
+  ctx.strokeStyle = 'rgba(243, 220, 164, 0.8)'
   for (const [a, b] of lines) {
     const A = px(a, s)
     const B = px(b, s)
@@ -185,7 +190,7 @@ export function drawCourt(
   ctx.setLineDash([])
   if (feet) {
     const q = px(feet, s)
-    ctx.fillStyle = 'rgba(255, 214, 10, 0.95)'
+    ctx.fillStyle = 'rgba(178, 180, 255, 0.95)'
     ctx.beginPath()
     ctx.ellipse(q.x, q.y, Math.max(6, s.w / 90), Math.max(3, s.w / 220), 0, 0, Math.PI * 2)
     ctx.fill()

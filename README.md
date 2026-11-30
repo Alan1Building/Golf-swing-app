@@ -42,6 +42,7 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `src/ui/library.ts` | Saves clips, video files and analysis on the device with IndexedDB. |
 | `src/ui/VideoPane.tsx`, `TrimBar.tsx` | One video pane: overlays, drawing, court taps, and the filmstrip trim bar. |
 | `src/ui/ToolsPanel.tsx`, `LibraryPanel.tsx`, `SummaryBar.tsx` | Left tools (trim, analyze, court, draw), right clip library, bottom summary with side-by-side compare. |
+| `src/ui/StageArt.tsx`, `PanelArt.tsx`, `src/index.css` | The look: layered indigo gradients with soft eased glows, pearl and gold-leaf controls, silk ribbons, gold arcs and mountains behind the panes. A small tiling grain image (`src/assets/grain.png`) dithers the dark gradients so they don't band. |
 
 All measurements are 2D estimates from a single camera, scaled by the player's torso length so camera distance doesn't matter.
 

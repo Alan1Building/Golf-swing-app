@@ -1,26 +1,50 @@
 /* Pickleball by Paideia Kinesis: a dark, textured workspace with split-screen video. */
 
 :root {
-  --bg-0: #08090b;
-  --bg-1: #111215;
-  --bg-2: #17181c;
-  --bg-3: #1f2025;
-  --bg-4: #2a2b31;
-  --line: rgba(255, 255, 255, 0.065);
-  --line-2: rgba(255, 255, 255, 0.11);
-  --text: #ededf0;
-  --text-2: #a4a6af;
-  --text-3: #6e7079;
-  --lime: #d9f24b;
-  --lime-2: #eaff7a;
-  --lime-ink: #141a02;
-  --violet: #8f72ff;
-  --violet-2: #b6a4ff;
-  --good: #5fe0a0;
-  --ok: #ffc65c;
-  --work: #ff6b81;
+  /* Brand palette: deep indigo night, pearl marble, periwinkle silk, thin gold. */
+  --bg-0: #070819;
+  --bg-1: #0e1030;
+  --bg-2: #14173d;
+  --bg-3: #1c1f4c;
+  --bg-4: #282b61;
+  --line: rgba(196, 192, 255, 0.075);
+  --line-2: rgba(196, 192, 255, 0.14);
+  --text: #f1eef8;
+  --text-2: #aaa8d2;
+  --text-3: #706f9f;
+  --gold: #dcb86c;
+  --gold-2: #f3dca4;
+  --gold-ink: #241a06;
+  --pearl: #f3f0fa;
+  --pearl-2: #d9d3ec;
+  --peri: #9294ff;
+  --peri-2: #c0bfff;
+  --good: #7fe3bd;
+  --ok: #f0c46e;
+  --work: #ff8ea4;
   --radius: 16px;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Film grain: a tiny tiling noise image. Besides the texture it dithers the dark
+     gradients, so they stay smooth instead of breaking into bands on 8-bit screens. */
+  --grain: url('./assets/grain.png') 0 0 / 128px 128px;
+  /* Soft glows. Each fades on an eased curve, so there's no visible edge where it ends. */
+  --glow-sky: radial-gradient(1100px 460px at 50% -8%, rgba(170, 166, 255, 0.160) 0%, rgba(170, 166, 255, 0.153) 15%, rgba(170, 166, 255, 0.132) 30%, rgba(170, 166, 255, 0.102) 45%, rgba(170, 166, 255, 0.066) 60%, rgba(170, 166, 255, 0.031) 75%, rgba(170, 166, 255, 0.006) 90%, rgba(170, 166, 255, 0.000) 100%);
+  --glow-low: radial-gradient(900px 640px at 0% 100%, rgba(112, 104, 236, 0.130) 0%, rgba(112, 104, 236, 0.124) 15%, rgba(112, 104, 236, 0.108) 30%, rgba(112, 104, 236, 0.083) 45%, rgba(112, 104, 236, 0.053) 60%, rgba(112, 104, 236, 0.025) 75%, rgba(112, 104, 236, 0.005) 90%, rgba(112, 104, 236, 0.000) 100%);
+  --glow-warm: radial-gradient(700px 520px at 100% 92%, rgba(243, 220, 164, 0.050) 0%, rgba(243, 220, 164, 0.048) 15%, rgba(243, 220, 164, 0.041) 30%, rgba(243, 220, 164, 0.032) 45%, rgba(243, 220, 164, 0.020) 60%, rgba(243, 220, 164, 0.010) 75%, rgba(243, 220, 164, 0.002) 90%, rgba(243, 220, 164, 0.000) 100%);
+  --glow-panel: radial-gradient(150% 380px at 50% 0%, rgba(170, 166, 255, 0.085) 0%, rgba(170, 166, 255, 0.081) 15%, rgba(170, 166, 255, 0.070) 30%, rgba(170, 166, 255, 0.054) 45%, rgba(170, 166, 255, 0.035) 60%, rgba(170, 166, 255, 0.016) 75%, rgba(170, 166, 255, 0.003) 90%, rgba(170, 166, 255, 0.000) 100%);
+  /* Pearl: a white sheen at the top left, a whisper of nacre colour, marble shading below. */
+  --pearl-fill:
+    radial-gradient(120% 150% at 22% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(100deg, rgba(255, 214, 236, 0.16), rgba(212, 230, 255, 0.18) 50%, rgba(255, 238, 206, 0.16)),
+    linear-gradient(180deg, #fcfbff 0%, #ece8f7 52%, #d5cdea 100%);
+  --pearl-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(110, 102, 196, 0.22),
+    0 6px 16px -8px rgba(192, 191, 255, 0.55),
+    0 2px 6px rgba(4, 4, 18, 0.35);
+  /* Gold leaf: a bright top, a warm middle and a deeper lower edge. */
+  --gold-metal:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #f9ebc4 0%, #edd18f 28%, #dab268 56%, #c4964d 80%, #ab7e3c 100%);
   color-scheme: dark;
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'cv11', 'ss01';
@@ -58,7 +82,7 @@ button:disabled {
 button:focus-visible,
 [role='button']:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--peri);
   outline-offset: 2px;
 }
 
@@ -82,21 +106,14 @@ img {
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* Layered night: grain, three soft lights, and indigo deepening to navy. */
   background:
-    radial-gradient(1200px 500px at 50% -10%, rgba(143, 114, 255, 0.07), transparent 60%),
-    var(--bg-0);
+    var(--grain),
+    var(--glow-sky),
+    var(--glow-low),
+    var(--glow-warm),
+    linear-gradient(180deg, #0c0d2d 0%, #090a22 42%, #06071a 100%);
   isolation: isolate;
-}
-/* Fine film grain over everything: the texture of the workspace. */
-.ws::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--grain);
-  opacity: 0.045;
-  pointer-events: none;
-  z-index: 50;
-  mix-blend-mode: overlay;
 }
 
 .topbar {
@@ -116,18 +133,19 @@ img {
 }
 .brand-mark {
   flex: none;
-  filter: drop-shadow(0 0 10px rgba(217, 242, 75, 0.35));
+  filter: drop-shadow(0 0 10px rgba(220, 184, 108, 0.35));
 }
 .wordmark {
-  font-weight: 650;
-  font-size: 12.5px;
-  letter-spacing: 0.24em;
+  font-family: Cinzel, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.2em;
   white-space: nowrap;
   color: var(--text);
 }
 .wordmark b {
-  font-weight: 400;
-  color: var(--text-2);
+  font-weight: 500;
+  color: var(--gold-2);
 }
 .app-pill {
   display: inline-flex;
@@ -159,8 +177,8 @@ img {
     radial-gradient(circle at 35% 35%, rgba(0, 0, 0, 0.35) 0 1px, transparent 1.5px),
     radial-gradient(circle at 68% 45%, rgba(0, 0, 0, 0.35) 0 1px, transparent 1.5px),
     radial-gradient(circle at 45% 72%, rgba(0, 0, 0, 0.35) 0 1px, transparent 1.5px),
-    var(--lime);
-  box-shadow: 0 0 10px rgba(217, 242, 75, 0.5);
+    var(--gold);
+  box-shadow: 0 0 10px rgba(220, 184, 108, 0.5);
 }
 .top-right {
   justify-self: end;
@@ -192,21 +210,83 @@ img {
   padding: 0 8px 8px;
 }
 
-/* Panels share one surface: a soft top sheen over near-black. */
+/*
+ * Panels share one surface, built in layers: grain, a lavender glow falling from
+ * the top edge, a faint pearl sheen, and indigo deepening toward navy. The border
+ * is a gradient too, catching light at the top and fading down the sides.
+ */
 .rail,
 .tools,
 .library,
 .summary {
   position: relative;
+  border: 1px solid transparent;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0) 120px),
-    var(--bg-1);
-  border: 1px solid var(--line);
+    var(--grain) padding-box,
+    var(--glow-panel) padding-box,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0) 110px) padding-box,
+    linear-gradient(180deg, #11133a 0%, #0d0f2f 46%, #0a0b26 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.2), rgba(214, 210, 255, 0.07) 140px, rgba(214, 210, 255, 0.045)) border-box;
   border-radius: var(--radius);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 12px 40px -20px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 44px -22px rgba(2, 2, 12, 0.9);
   min-height: 0;
+}
+
+/*
+ * A thin line of gold along the top of each panel: gold leaf that is brightest in
+ * the middle, with a soft glow, and a glint of light that drifts across it now and
+ * then. Each panel's glint runs at its own moment.
+ */
+.rail::before,
+.tools::before,
+.library::before,
+.summary::before,
+.stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background:
+    linear-gradient(90deg, rgba(255, 249, 230, 0), rgba(255, 249, 230, 0.95) 50%, rgba(255, 249, 230, 0)) -30% 0 / 16% 100% no-repeat,
+    linear-gradient(90deg, rgba(201, 154, 78, 0) 0%, rgba(201, 154, 78, 0.45) 18%, rgba(247, 228, 178, 0.85) 50%, rgba(201, 154, 78, 0.45) 82%, rgba(201, 154, 78, 0) 100%);
+  filter: drop-shadow(0 0 2.5px rgba(243, 220, 164, 0.55));
+  pointer-events: none;
+  z-index: 3;
+  animation: pk-glint 13s ease-in-out infinite;
+}
+.tools::before {
+  animation-delay: -3s;
+}
+.stage::after {
+  animation-delay: -6.5s;
+}
+.library::before {
+  animation-delay: -9s;
+}
+.summary::before {
+  animation-delay: -11s;
+}
+@keyframes pk-glint {
+  0%,
+  78% {
+    background-position: -30% 0, 0 0;
+  }
+  100% {
+    background-position: 130% 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail::before,
+  .tools::before,
+  .library::before,
+  .summary::before,
+  .stage::after {
+    animation: none;
+  }
 }
 
 /* ---- Rail ------------------------------------------------------------------ */
@@ -236,9 +316,9 @@ img {
   background: rgba(255, 255, 255, 0.03);
 }
 .rail button.on {
-  color: var(--lime);
-  background: rgba(217, 242, 75, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(217, 242, 75, 0.14);
+  color: var(--gold);
+  background: rgba(220, 184, 108, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(220, 184, 108, 0.14);
 }
 
 /* ---- Tools panel -------------------------------------------------------------- */
@@ -264,7 +344,7 @@ img {
 .tools-title svg {
   width: 17px;
   height: 17px;
-  color: var(--lime);
+  color: var(--gold);
 }
 .active-chip {
   display: inline-flex;
@@ -301,8 +381,11 @@ img {
 }
 
 .card {
-  background: var(--bg-2);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 64px) padding-box,
+    linear-gradient(180deg, #171a46 0%, #13153d 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.14), rgba(214, 210, 255, 0.05) 60%) border-box;
   border-radius: 13px;
   padding: 12px;
   display: flex;
@@ -310,8 +393,8 @@ img {
   gap: 10px;
 }
 .card.accent {
-  border-color: rgba(143, 114, 255, 0.6);
-  box-shadow: 0 0 0 1px rgba(143, 114, 255, 0.2), 0 0 30px -12px rgba(143, 114, 255, 0.6);
+  border-color: rgba(146, 148, 255, 0.6);
+  box-shadow: 0 0 0 1px rgba(146, 148, 255, 0.2), 0 0 30px -12px rgba(146, 148, 255, 0.6);
 }
 .card-title {
   display: flex;
@@ -382,13 +465,14 @@ img {
   background: transparent;
 }
 .btn.accent {
-  background: linear-gradient(180deg, var(--lime-2), var(--lime));
+  background: var(--gold-metal);
   border-color: transparent;
-  color: var(--lime-ink);
+  color: var(--gold-ink);
   font-weight: 650;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px -10px rgba(220, 184, 108, 0.7);
 }
 .btn.accent:hover:not(:disabled) {
-  background: var(--lime-2);
+  filter: brightness(1.06);
 }
 .btn-grid {
   display: grid;
@@ -447,20 +531,20 @@ img {
   color: var(--text);
 }
 .seg button.on {
-  background: #f1f1f3;
-  color: #0b0b0d;
+  background: var(--pearl-fill);
+  color: #16143d;
   font-weight: 620;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pearl-shadow);
 }
 .seg button small {
   font-size: 9.5px;
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--violet-2);
+  color: var(--peri-2);
 }
 .seg button.on small {
-  color: var(--violet);
+  color: var(--peri);
 }
 .seg.small button {
   height: 28px;
@@ -496,15 +580,15 @@ img {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #d8d9de;
+  background: var(--pearl-2);
   transition: transform 0.18s, background 0.18s;
 }
 .switch.on {
-  background: var(--lime);
+  background: var(--gold);
 }
 .switch.on span {
   transform: translateX(15px);
-  background: var(--lime-ink);
+  background: var(--gold-ink);
 }
 
 .chips {
@@ -522,9 +606,10 @@ img {
   font-size: 12px;
 }
 .chip.on {
-  background: #f1f1f3;
-  color: #0b0b0d;
+  background: var(--pearl-fill);
+  color: #16143d;
   font-weight: 600;
+  box-shadow: var(--pearl-shadow);
 }
 
 /* Trim tools */
@@ -613,7 +698,7 @@ img {
   color: var(--text-2);
 }
 .trim-length strong {
-  color: var(--lime);
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
 .shortcuts {
@@ -654,7 +739,7 @@ kbd {
 .progress-line span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--violet), var(--lime));
+  background: linear-gradient(90deg, var(--peri), var(--gold));
   border-radius: inherit;
   transition: width 0.2s;
 }
@@ -685,28 +770,28 @@ kbd {
   gap: 9px;
   padding: 8px 8px 8px 11px;
   border-radius: 10px;
-  background: rgba(217, 242, 75, 0.07);
-  border: 1px solid rgba(217, 242, 75, 0.3);
+  background: rgba(220, 184, 108, 0.07);
+  border: 1px solid rgba(220, 184, 108, 0.3);
   font-size: 12.5px;
   line-height: 1.4;
 }
 .marking strong {
-  color: var(--lime);
+  color: var(--gold);
 }
 .pulse {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--gold);
   animation: pulse 1.4s ease-out infinite;
 }
 @keyframes pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 242, 75, 0.6);
+    box-shadow: 0 0 0 0 rgba(220, 184, 108, 0.6);
   }
   100% {
-    box-shadow: 0 0 0 10px rgba(217, 242, 75, 0);
+    box-shadow: 0 0 0 10px rgba(220, 184, 108, 0);
   }
 }
 .court-stats {
@@ -720,10 +805,10 @@ kbd {
   border-radius: 6px;
 }
 .court-surface {
-  fill: #23465f;
+  fill: #1f2260;
 }
 .court-kitchen {
-  fill: #2d5a79;
+  fill: #2b2f7a;
 }
 .court-lines line,
 .court-lines rect {
@@ -737,13 +822,13 @@ kbd {
 }
 .court-path {
   fill: none;
-  stroke: var(--lime);
+  stroke: var(--gold);
   stroke-width: 0.35;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .court-you {
-  fill: var(--lime-2);
+  fill: var(--gold-2);
   stroke: #000;
   stroke-width: 0.2;
 }
@@ -791,9 +876,9 @@ kbd {
 }
 .tool-tile.on {
   color: var(--text);
-  background: rgba(143, 114, 255, 0.12);
-  border-color: rgba(143, 114, 255, 0.65);
-  box-shadow: 0 0 22px -10px rgba(143, 114, 255, 0.9);
+  background: rgba(146, 148, 255, 0.12);
+  border-color: rgba(146, 148, 255, 0.65);
+  box-shadow: 0 0 22px -10px rgba(146, 148, 255, 0.9);
 }
 .swatches {
   display: flex;
@@ -827,23 +912,37 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  background: linear-gradient(180deg, #ecff70 0%, var(--lime) 55%, #c6e62c 100%);
-  color: var(--lime-ink);
+  background: var(--gold-metal);
+  color: var(--gold-ink);
   font-weight: 700;
   font-size: 15px;
   letter-spacing: -0.005em;
   box-shadow:
-    0 10px 30px -10px rgba(217, 242, 75, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+    0 12px 32px -12px rgba(220, 184, 108, 0.7),
+    0 0 0 1px rgba(255, 236, 190, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(90, 60, 16, 0.22);
   transition: transform 0.12s, box-shadow 0.2s;
+}
+/* A band of light that sweeps across the gold on hover. */
+.cta-main:not(.busy)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 0) 65%) -150% 0 / 60% 100% no-repeat;
+  pointer-events: none;
+}
+.cta-main:not(.busy):hover:not(:disabled)::after {
+  background-position: 250% 0;
+  transition: background-position 0.9s ease;
 }
 .cta-main:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 14px 34px -10px rgba(217, 242, 75, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+    0 16px 36px -12px rgba(220, 184, 108, 0.85),
+    0 0 0 1px rgba(255, 236, 190, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(90, 60, 16, 0.22);
 }
 .cta-main.busy {
   background: var(--bg-3);
@@ -860,7 +959,7 @@ kbd {
   left: 0;
   top: 0;
   bottom: 0;
-  background: linear-gradient(90deg, rgba(143, 114, 255, 0.35), rgba(217, 242, 75, 0.35));
+  background: linear-gradient(90deg, rgba(146, 148, 255, 0.35), rgba(220, 184, 108, 0.35));
   transition: width 0.25s;
 }
 .cta-cancel {
@@ -888,8 +987,8 @@ kbd {
   border-radius: 9px;
 }
 .cta-secondary:hover {
-  color: var(--lime);
-  background: rgba(217, 242, 75, 0.06);
+  color: var(--gold);
+  background: rgba(220, 184, 108, 0.06);
 }
 
 /* ---- Center: stage and summary --------------------------------------------- */
@@ -902,7 +1001,11 @@ kbd {
   min-height: 0;
 }
 
-/* The stage: a lit, grainy canvas with a faint dot grid. */
+/*
+ * The stage: a night sky behind the panes. Layered from the top: a faint dot grid,
+ * moonlight, a periwinkle haze low on the left, a breath of gold high on the right,
+ * and an indigo glow that deepens to navy at the edges on an eased curve.
+ */
 .stage {
   position: relative;
   flex: 1;
@@ -911,30 +1014,53 @@ kbd {
   flex-direction: column;
   padding: 12px 64px 10px 12px;
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   background:
-    radial-gradient(circle at center, rgba(255, 255, 255, 0.045) 1px, transparent 1.2px) 0 0 / 22px 22px,
-    radial-gradient(ellipse 70% 65% at 50% 42%, #2a2b31 0%, #1b1c20 55%, #111215 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    radial-gradient(circle at center, rgba(232, 228, 255, 0.05) 1px, transparent 1.2px) 0 0 / 22px 22px padding-box,
+    radial-gradient(46% 62% at 66% 30%, rgba(196, 192, 255, 0.170) 0%, rgba(196, 192, 255, 0.162) 15%, rgba(196, 192, 255, 0.141) 30%, rgba(196, 192, 255, 0.108) 45%, rgba(196, 192, 255, 0.070) 60%, rgba(196, 192, 255, 0.033) 75%, rgba(196, 192, 255, 0.006) 90%, rgba(196, 192, 255, 0.000) 100%) padding-box,
+    radial-gradient(60% 55% at 12% 100%, rgba(120, 110, 240, 0.160) 0%, rgba(120, 110, 240, 0.153) 15%, rgba(120, 110, 240, 0.132) 30%, rgba(120, 110, 240, 0.102) 45%, rgba(120, 110, 240, 0.066) 60%, rgba(120, 110, 240, 0.031) 75%, rgba(120, 110, 240, 0.006) 90%, rgba(120, 110, 240, 0.000) 100%) padding-box,
+    radial-gradient(40% 45% at 96% 0%, rgba(243, 220, 164, 0.060) 0%, rgba(243, 220, 164, 0.057) 15%, rgba(243, 220, 164, 0.050) 30%, rgba(243, 220, 164, 0.038) 45%, rgba(243, 220, 164, 0.025) 60%, rgba(243, 220, 164, 0.011) 75%, rgba(243, 220, 164, 0.002) 90%, rgba(243, 220, 164, 0.000) 100%) padding-box,
+    radial-gradient(85% 80% at 50% 36%, #2d2d7c 0%, #28286f 14%, #202162 28%, #191a54 42%, #131446 56%, #0f1039 70%, #0b0c2d 84%, #090a23 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.22), rgba(214, 210, 255, 0.07) 30%, rgba(214, 210, 255, 0.05)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -80px 120px -60px rgba(3, 3, 16, 0.6);
   overflow: hidden;
 }
+/* Grain sits above the art so its gradients are dithered too, and below the panes. */
 .stage::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: var(--grain);
-  opacity: 0.07;
-  mix-blend-mode: overlay;
+  background: var(--grain);
   pointer-events: none;
+  z-index: 1;
 }
 
 .panes {
   position: relative;
+  z-index: 2;
   flex: 1;
   min-height: 0;
   display: grid;
   gap: 10px;
 }
+/* Decorative backdrop: gold arcs, silk ribbons and mountains. */
+.stage-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  /* Its own layer, so playback never makes the browser repaint the art. */
+  will-change: transform;
+}
+.transport,
+.tool-pill {
+  z-index: 3;
+}
+
 .panes.n1 {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -953,27 +1079,27 @@ kbd {
   min-width: 0;
   min-height: 0;
   border-radius: 14px;
-  background: rgba(8, 9, 11, 0.62);
+  background: rgba(7, 8, 26, 0.55);
   border: 1px solid var(--line-2);
   box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9);
   backdrop-filter: blur(6px);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .pane.empty {
-  background: rgba(8, 9, 11, 0.28);
+  background: rgba(7, 8, 26, 0.28);
   border-style: dashed;
 }
 .pane.active {
-  border-color: rgba(143, 114, 255, 0.85);
+  border-color: rgba(146, 148, 255, 0.85);
   box-shadow:
-    0 0 0 1px rgba(143, 114, 255, 0.35),
-    0 0 40px -14px rgba(143, 114, 255, 0.75),
+    0 0 0 1px rgba(146, 148, 255, 0.35),
+    0 0 40px -14px rgba(146, 148, 255, 0.75),
     0 18px 50px -24px rgba(0, 0, 0, 0.9);
 }
 .pane.dropping {
-  border-color: var(--lime);
+  border-color: var(--gold);
   border-style: dashed;
-  box-shadow: 0 0 40px -12px rgba(217, 242, 75, 0.6);
+  box-shadow: 0 0 40px -12px rgba(220, 184, 108, 0.6);
 }
 
 .pane-head {
@@ -1030,12 +1156,12 @@ kbd {
   white-space: nowrap;
 }
 .status-chip.busy {
-  color: var(--violet-2);
-  background: rgba(143, 114, 255, 0.14);
+  color: var(--peri-2);
+  background: rgba(146, 148, 255, 0.14);
 }
 .status-chip.done {
-  color: var(--lime);
-  background: rgba(217, 242, 75, 0.1);
+  color: var(--gold);
+  background: rgba(220, 184, 108, 0.1);
 }
 .status-chip.warn {
   color: var(--ok);
@@ -1044,6 +1170,7 @@ kbd {
 
 .pane-media {
   position: relative;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   container-type: size;
@@ -1091,9 +1218,9 @@ kbd {
   max-width: calc(100% - 24px);
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(8, 9, 11, 0.82);
-  border: 1px solid rgba(217, 242, 75, 0.45);
-  color: var(--lime);
+  background: rgba(7, 8, 26, 0.82);
+  border: 1px solid rgba(220, 184, 108, 0.45);
+  color: var(--gold);
   font-size: 12.5px;
   font-weight: 600;
   pointer-events: none;
@@ -1111,8 +1238,8 @@ kbd {
 .pane-progress span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--violet), var(--lime));
-  box-shadow: 0 0 12px var(--violet);
+  background: linear-gradient(90deg, var(--peri), var(--gold));
+  box-shadow: 0 0 12px var(--peri);
   transition: width 0.2s;
 }
 
@@ -1145,9 +1272,11 @@ kbd {
   }
 }
 .pane-empty strong {
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 620;
+  font-family: Cinzel, 'Times New Roman', serif;
+  color: var(--pearl);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 .pane-empty-actions {
   display: flex;
@@ -1227,16 +1356,16 @@ kbd {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(8, 9, 11, 0.74);
+  background: rgba(7, 8, 26, 0.74);
   border-radius: 8px;
 }
 .trim-window {
   position: absolute;
   top: -2px;
   bottom: -2px;
-  border: 2px solid var(--lime);
+  border: 2px solid var(--gold);
   border-radius: 9px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 18px -4px rgba(217, 242, 75, 0.55);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 18px -4px rgba(220, 184, 108, 0.55);
   pointer-events: none;
 }
 .trim-handle {
@@ -1244,7 +1373,7 @@ kbd {
   top: -2px;
   bottom: -2px;
   width: 11px;
-  background: var(--lime);
+  background: var(--gold-metal);
   pointer-events: auto;
   cursor: ew-resize;
   display: grid;
@@ -1256,7 +1385,7 @@ kbd {
   width: 2px;
   height: 40%;
   border-radius: 2px;
-  background: rgba(20, 26, 2, 0.6);
+  background: rgba(36, 26, 6, 0.6);
 }
 .trim-handle.in {
   left: -2px;
@@ -1273,8 +1402,8 @@ kbd {
   transform: translateX(-50%);
   padding: 3px 7px;
   border-radius: 6px;
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--gold-metal);
+  color: var(--gold-ink);
   font-style: normal;
   font-size: 11px;
   font-weight: 700;
@@ -1287,8 +1416,8 @@ kbd {
   bottom: -6px;
   height: 2px;
   border-radius: 2px;
-  background: var(--violet);
-  box-shadow: 0 0 6px var(--violet);
+  background: var(--peri);
+  box-shadow: 0 0 6px var(--peri);
   pointer-events: none;
 }
 .trim-shot {
@@ -1327,11 +1456,17 @@ kbd {
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(20, 21, 25, 0.88);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Frosted glass: lit from above, with a border that catches the light at the top. */
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(40, 42, 100, 0.84), rgba(17, 19, 52, 0.92)) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.3), rgba(214, 210, 255, 0.07)) border-box;
+  box-shadow:
+    0 16px 36px -14px rgba(2, 2, 12, 0.85),
+    0 0 30px -12px rgba(146, 148, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(14px);
-  z-index: 2;
+  z-index: 3;
 }
 .tp-sep {
   width: 1px;
@@ -1352,7 +1487,7 @@ kbd {
   color: var(--text);
 }
 .tp-icon.on {
-  color: var(--lime);
+  color: var(--gold);
 }
 .tp-play {
   display: grid;
@@ -1360,9 +1495,11 @@ kbd {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #f6f6f8, #d9dade);
-  color: #0b0b0d;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 #fff;
+  background: var(--pearl-fill);
+  color: #16143d;
+  box-shadow:
+    var(--pearl-shadow),
+    0 0 26px -6px rgba(214, 208, 255, 0.55);
 }
 .tp-play:hover {
   background: #fff;
@@ -1379,8 +1516,8 @@ kbd {
   font-weight: 560;
 }
 .tp-btn.on {
-  color: var(--lime);
-  background: rgba(217, 242, 75, 0.09);
+  color: var(--gold);
+  background: rgba(220, 184, 108, 0.09);
 }
 
 /* Floating drawing pill */
@@ -1394,11 +1531,17 @@ kbd {
   gap: 3px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(20, 21, 25, 0.88);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Frosted glass: lit from above, with a border that catches the light at the top. */
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(40, 42, 100, 0.84), rgba(17, 19, 52, 0.92)) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.3), rgba(214, 210, 255, 0.07)) border-box;
+  box-shadow:
+    0 16px 36px -14px rgba(2, 2, 12, 0.85),
+    0 0 30px -12px rgba(146, 148, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(14px);
-  z-index: 2;
+  z-index: 3;
 }
 .tool-pill button {
   display: grid;
@@ -1414,8 +1557,9 @@ kbd {
   color: var(--text);
 }
 .tool-pill button.on {
-  background: #f1f1f3;
-  color: #0b0b0d;
+  background: var(--pearl-fill);
+  color: #16143d;
+  box-shadow: var(--pearl-shadow);
 }
 .tool-sep {
   height: 1px;
@@ -1524,12 +1668,15 @@ kbd {
   gap: 10px;
   padding: 11px 12px 12px;
   border-radius: 13px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 64px) padding-box,
+    linear-gradient(180deg, #171a46 0%, #13153d 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.14), rgba(214, 210, 255, 0.05) 60%) border-box;
   cursor: default;
 }
 .sum-col.active {
-  border-color: color-mix(in srgb, var(--violet) 45%, transparent);
+  border-color: color-mix(in srgb, var(--peri) 45%, transparent);
 }
 .sum-col-head {
   display: flex;
@@ -1563,12 +1710,12 @@ kbd {
   border: 1.5px solid var(--bg-4);
 }
 .shot-chip.power {
-  color: var(--lime-ink);
-  background: #e9e9ec;
-  border-color: #e9e9ec;
+  color: var(--gold-ink);
+  background: #ebe7f6;
+  border-color: #ebe7f6;
 }
 .shot-chip:hover {
-  border-color: var(--lime);
+  border-color: var(--gold);
 }
 .sum-empty {
   display: flex;
@@ -1670,9 +1817,15 @@ kbd {
   position: relative;
   padding: 11px 13px 12px;
   border-radius: 11px;
+  /* A gold-edged card: the border is brightest at the top left, like light on gilt. */
+  border: 1px solid transparent;
   background:
-    linear-gradient(135deg, rgba(143, 114, 255, 0.16), rgba(143, 114, 255, 0.04) 55%, rgba(217, 242, 75, 0.05));
-  border: 1px solid rgba(143, 114, 255, 0.38);
+    radial-gradient(120% 140% at 0% 0%, rgba(243, 220, 164, 0.1), rgba(243, 220, 164, 0) 55%) padding-box,
+    linear-gradient(135deg, #25275f 0%, #1c1e50 55%, #201e47 100%) padding-box,
+    linear-gradient(135deg, rgba(247, 228, 178, 0.85) 0%, rgba(226, 191, 120, 0.5) 30%, rgba(220, 184, 108, 0.26) 65%, rgba(146, 148, 255, 0.24) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 210, 0.08),
+    0 10px 26px -16px rgba(220, 184, 108, 0.4);
 }
 .focus-label {
   display: inline-flex;
@@ -1682,7 +1835,7 @@ kbd {
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--violet-2);
+  color: var(--gold-2);
 }
 .focus strong {
   display: block;
@@ -1719,7 +1872,8 @@ kbd {
   row-gap: 2px;
   padding: 8px 10px;
   border-radius: 9px;
-  background: var(--bg-3);
+  background: linear-gradient(180deg, #1f2254, #1a1c4a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   font-size: 12.5px;
   min-width: 0;
 }
@@ -1935,9 +2089,10 @@ kbd {
   color: var(--text);
 }
 .tabs button.on {
-  background: #f1f1f3;
-  color: #0b0b0d;
+  background: var(--pearl-fill);
+  color: #16143d;
   font-weight: 640;
+  box-shadow: var(--pearl-shadow);
 }
 .tabs small {
   font-size: 10.5px;
@@ -1948,8 +2103,8 @@ kbd {
   color: var(--text-2);
 }
 .tabs button.on small {
-  background: #d8d9de;
-  color: #0b0b0d;
+  background: var(--pearl-2);
+  color: #16143d;
 }
 
 /* ---- Library ----------------------------------------------------------------- */
@@ -1960,7 +2115,7 @@ kbd {
   overflow: hidden;
 }
 .library.dropping {
-  border-color: var(--lime);
+  border-color: var(--gold);
 }
 .lib-head {
   padding: 10px;
@@ -2010,7 +2165,7 @@ kbd {
   transition: border-color 0.15s;
 }
 .tile.upload:hover {
-  border-color: var(--violet);
+  border-color: var(--peri);
 }
 .tile.upload strong {
   font-size: 12.5px;
@@ -2026,9 +2181,9 @@ kbd {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--violet);
+  background: var(--peri);
   color: #fff;
-  box-shadow: 0 0 20px -2px rgba(143, 114, 255, 0.8);
+  box-shadow: 0 0 20px -2px rgba(146, 148, 255, 0.8);
 }
 .tile.clip {
   cursor: pointer;
@@ -2073,8 +2228,8 @@ kbd {
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
-.tile-meta .lime {
-  color: var(--lime);
+.tile-meta .gold {
+  color: var(--gold);
 }
 .tile-badges {
   position: absolute;
@@ -2091,7 +2246,7 @@ kbd {
   border-radius: 5px;
   font-size: 10px;
   font-weight: 750;
-  color: #0b0b0d;
+  color: #16143d;
   background: var(--tag);
 }
 .tile-del {
@@ -2103,7 +2258,7 @@ kbd {
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  background: rgba(8, 9, 11, 0.75);
+  background: rgba(7, 8, 26, 0.75);
   color: var(--text-2);
   opacity: 0;
   transition: opacity 0.15s;
@@ -2300,6 +2455,41 @@ kbd {
 
 @media (hover: none) {
   .shortcuts {
+    display: none;
+  }
+}
+
+/* Faint mountains and a gold arc in the quiet space at the foot of the side panels. */
+.panel-art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+.library .lib-body,
+.library .lib-head,
+.library .lib-foot,
+.tools .tools-head,
+.tools .tools-body {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 961px) {
+  .tools .cta {
+    position: relative;
+    z-index: 1;
+  }
+}
+.tools .panel-art {
+  bottom: 74px;
+  opacity: 0.6;
+}
+@media (max-width: 960px) {
+  .panel-art {
     display: none;
   }
 }
