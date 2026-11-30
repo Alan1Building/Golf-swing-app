@@ -30,6 +30,8 @@ const torsoLength = (lm: Point[], aspect: number): number => {
 
 /** Frames a player may go missing for before a new track starts. */
 const MAX_GAP = 15
+/** Longest stretch out of view (about 3 seconds) after which fragments of one player can be joined. */
+const MAX_REJOIN = 90
 
 /**
  * Greedy nearest-neighbour tracking on hip position. Each person in a frame
@@ -72,6 +74,31 @@ export function buildTracks(raw: RawFrame[], aspect: number): Track[] {
       tracks.push({ id: nextId++, last: person.c, lastIndex: i, torso: person.torso, hits: new Map([[i, person.lm]]) })
     })
   })
+
+  // Join fragments of the same player split by a stretch out of view: a later
+  // track that starts after an earlier one ends, near where it left off.
+  const first = (t: Open) => Math.min(...t.hits.keys())
+  const lastOf = (t: Open) => Math.max(...t.hits.keys())
+  const centerAt = (t: Open, i: number) => hipCenter(t.hits.get(i)!, aspect)
+  tracks.sort((a, b) => first(a) - first(b))
+  for (let a = 0; a < tracks.length; a++) {
+    for (let b = a + 1; b < tracks.length; b++) {
+      const A = tracks[a]
+      const B = tracks[b]
+      const gap = first(B) - lastOf(A)
+      if (gap <= 0 || gap > MAX_REJOIN) continue
+      const pa = centerAt(A, lastOf(A))
+      const pb = centerAt(B, first(B))
+      const limit = Math.max(A.torso, B.torso) * Math.min(3, 0.6 + 0.05 * gap)
+      const sizeMatch = Math.min(A.torso, B.torso) / Math.max(A.torso, B.torso) > 0.7
+      if (sizeMatch && Math.hypot(pa.x - pb.x, pa.y - pb.y) <= limit) {
+        for (const [i, lm] of B.hits) A.hits.set(i, lm)
+        A.torso = B.torso
+        tracks.splice(b, 1)
+        b = a // rescan: A's end has moved
+      }
+    }
+  }
 
   const n = Math.max(1, raw.length)
   const result: Track[] = tracks

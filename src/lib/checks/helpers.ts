@@ -44,10 +44,17 @@ export const isFrontal = (b: Body) => shoulderRatio(b) > 0.6
 /** Within about 30° of side-on. */
 export const isSideOn = (b: Body) => shoulderRatio(b) < 0.42
 
-/** Keeps the frames that suit a view, unless that leaves too few to judge. */
-export function inView(sample: Body[], test: (b: Body) => boolean, min = 5): Body[] {
+/** Whether a view's checks should run at all: always, unless the player chose the other view. */
+export const viewAllowed = (ctx: CheckContext, view: 'front-back' | 'side') => !ctx.forcedView || ctx.view === view
+
+/**
+ * Keeps the frames filmed from a check's angle. With too few, returns all of
+ * them if the player chose this view, otherwise none (the check is skipped).
+ */
+export function inView(ctx: CheckContext, sample: Body[], test: (b: Body) => boolean, min = 5): Body[] {
   const kept = sample.filter(test)
-  return kept.length >= min ? kept : sample
+  if (kept.length >= min) return kept
+  return ctx.forcedView ? sample : []
 }
 
 // ---------------------------------------------------------------------------

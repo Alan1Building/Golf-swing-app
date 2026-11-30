@@ -3,10 +3,10 @@
  * the player settles back into ready. Also relaxed shoulders, since held
  * tension is what usually breaks the flow.
  */
-import { median, percentile } from '../body'
+import { dist, hips, median, shoulders } from '../body'
 import type { Check, Metric } from '../movement'
 import { LM } from '../pose'
-import { FPS, grade, inView, isFrontal, metric } from './helpers'
+import { FPS, grade, inView, isFrontal, metric, viewAllowed } from './helpers'
 
 export const flow: Check = (ctx) => {
   const { n, L, shots, v, hipCenters, hipSpeed, nearShot } = ctx
@@ -98,8 +98,10 @@ export const recovery: Check = (ctx) => {
     const times: number[] = []
     for (const [k, s] of shots.entries()) {
       const limit = Math.min(n - 3, s.frame + Math.round(FPS * 1.5), (shots[k + 1]?.frame ?? n) - 1)
-      for (let i = s.frame + 3; i <= limit; i++) {
-        if (v[i] < 3 && v[i + 1] < 3 && v[i + 2] < 3) {
+      // Settled means the paddle hand stays slow for a fifth of a second.
+      const hold = Math.round(FPS * 0.2)
+      for (let i = s.frame + 3; i + hold <= limit; i++) {
+        if (v.slice(i, i + hold).every((x) => x < Math.min(3, s.speed * 0.25))) {
           times.push((i - s.frame) / FPS)
           break
         }
@@ -128,15 +130,21 @@ export const recovery: Check = (ctx) => {
 
 
 export const relaxedShoulders: Check = (ctx) => {
-  const { bodies, shots, view, ready, hasReady } = ctx
-  if (view !== 'front-back' || (!hasReady && shots.length === 0)) return []
-  // Ear-to-shoulder height compared with the player's own most relaxed moments.
+  const { bodies, shots, ready, hasReady } = ctx
+  if (!viewAllowed(ctx, 'front-back') || (!hasReady && shots.length === 0)) return []
+  // Ear-to-shoulder height at ready and contact, compared with the player's
+  // typical height across the clip. Measured against that frame's torso so
+  // moving nearer or farther from the camera doesn't change it.
   const gap = (b: (typeof bodies)[number]) =>
-    ((b[LM.leftShoulder].y - b[LM.leftEar].y) + (b[LM.rightShoulder].y - b[LM.rightEar].y)) / 2
-  const all = inView(bodies, isFrontal)
-  const baseline = percentile(all.map(gap), 0.9)
+    ((b[LM.leftShoulder].y - b[LM.leftEar].y) + (b[LM.rightShoulder].y - b[LM.rightEar].y)) /
+    2 /
+    (dist(shoulders(b), hips(b)) || 1)
+  const all = inView(ctx, bodies, isFrontal, 10)
+  if (!all.length) return []
+  const baseline = median(all.map(gap))
   if (!(baseline > 0)) return []
-  const sample = inView([...ready, ...shots.map((s) => bodies[s.frame])], isFrontal)
+  const sample = inView(ctx, [...ready, ...shots.map((s) => bodies[s.frame])], isFrontal)
+  if (!sample.length) return []
   const shrink = 1 - median(sample.map(gap)) / baseline
   return [
     metric({
@@ -145,7 +153,7 @@ export const relaxedShoulders: Check = (ctx) => {
       label: 'Relaxed shoulders',
       value: shrink,
       display: shrink > 0.05 ? `Shoulders ${Math.round(shrink * 100)}% closer to ears` : 'Relaxed',
-      target: 'Within 10% of your most relaxed',
+      target: 'Within 10% of your usual',
       status: grade(shrink, [-1, 0.1], [-1, 0.2]),
       feedback: (s) =>
         s === 'good'
