@@ -848,13 +848,13 @@ kbd {
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
-.shot-chips {
+.rally-shots {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 7px;
 }
-.shot-chip {
+.rally-shot {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
@@ -868,15 +868,15 @@ kbd {
   font-variant-numeric: tabular-nums;
   line-height: 22px;
 }
-.shot-chip em {
+.rally-shot em {
   font-style: normal;
   color: var(--text-3);
 }
-.shot-chip.mine {
+.rally-shot.mine {
   border-color: rgba(220, 184, 108, 0.5);
   color: var(--gold-2);
 }
-.shot-chip.power::before {
+.rally-shot.power::before {
   content: '';
   align-self: center;
   width: 5px;
@@ -884,12 +884,12 @@ kbd {
   border-radius: 50%;
   background: currentColor;
 }
-.shot-chip.on {
+.rally-shot.on {
   background: var(--pearl-fill);
   color: #16143d;
   box-shadow: var(--pearl-shadow);
 }
-.shot-chip.on em {
+.rally-shot.on em {
   color: #3b3870;
 }
 
@@ -1597,11 +1597,11 @@ kbd {
 /* Rallies: a thin gold band under the filmstrip; the gaps between are dead time. */
 .trim-rally {
   position: absolute;
-  bottom: -3px;
-  height: 3px;
+  bottom: -11px;
+  height: 4px;
   border-radius: 2px;
-  background: var(--gold);
-  opacity: 0.85;
+  background: var(--gold-2);
+  box-shadow: 0 0 6px rgba(243, 220, 164, 0.6);
   pointer-events: none;
 }
 .trim-playhead {

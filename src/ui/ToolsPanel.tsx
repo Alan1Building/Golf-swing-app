@@ -542,11 +542,11 @@ function ShotsTools() {
                       {formatTime(r.start - clip.start, false)} · {r.hits.length} shots
                     </small>
                   </button>
-                  <div className="shot-chips">
+                  <div className="rally-shots">
                     {r.hits.map((x) => (
                       <button
                         key={x.t}
-                        className={['shot-chip', x.player === derived?.chosen && 'mine', x.power && 'power', Math.abs(t - (x.t - SHOT_LEAD)) < 0.4 && 'on'].filter(Boolean).join(' ')}
+                        className={['rally-shot', x.player === derived?.chosen && 'mine', x.power && 'power', Math.abs(t - (x.t - SHOT_LEAD)) < 0.4 && 'on'].filter(Boolean).join(' ')}
                         onClick={() => go(x.t - SHOT_LEAD)}
                         title={`${who(x.player)}${x.power ? ', power shot' : ''}${x.heard ? ', heard' : ''}`}
                       >
