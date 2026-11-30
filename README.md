@@ -2,6 +2,9 @@
 
 A free web app that gives pickleball players feedback on how their whole body moves. Film yourself playing on any phone, then:
 
+- **Compare side by side**: one, two or four video panes with synced playback, so you can put two camera angles, or yourself now and yourself last month, next to each other. Each pane has its own trim, overlays and analysis.
+- **Cut your clips**: drag the in and out handles on each pane's filmstrip, split at the playhead, or save a trim as a new clip. Nothing is re-encoded, so cuts are instant.
+- **Keep a clip library**: clips, trims and analysis are saved on your device (IndexedDB) so earlier sessions are there next time. Nothing is uploaded.
 - **Play it back** at 1×, ½×, ¼× or ⅛× speed and step frame by frame.
 - **Track every player**: skeletons follow up to four players; pick yourself and the others fade out.
 - **Get movement feedback** grounded in fluid, whole-body motion:
@@ -28,6 +31,17 @@ On iPhone, open the site in Safari and use **Share → Add to Home Screen** to i
 | `docs/movement-principles.md` | The movement principles and measurement rules the checks implement. |
 | `src/lib/checks/` | The movement checks, grouped by file (strokes, posture, feet, flow). Each is a small function that returns metrics with plain-language feedback; `index.ts` lists them and explains the gating rules. Add new checks here. |
 | `src/lib/court.ts` | Court homography from four tapped points, zones and movement stats. |
+
+## How the screens are built
+
+| File | What it does |
+| --- | --- |
+| `src/ui/model.ts` | Workspace state: sources, clips (trimmed ranges of a source), the four panes, layout and playback settings. |
+| `src/ui/WorkspaceProvider.tsx` | Owns the state, keeps linked panes in step during playback, loops inside each trim, and saves the library. |
+| `src/ui/analysis.ts` | Runs body tracking per clip on a hidden video (one clip at a time) and derives players, report and court data for the panes and panels. |
+| `src/ui/library.ts` | Saves clips, video files and analysis on the device with IndexedDB. |
+| `src/ui/VideoPane.tsx`, `TrimBar.tsx` | One video pane: overlays, drawing, court taps, and the filmstrip trim bar. |
+| `src/ui/ToolsPanel.tsx`, `LibraryPanel.tsx`, `SummaryBar.tsx` | Left tools (trim, analyze, court, draw), right clip library, bottom summary with side-by-side compare. |
 
 All measurements are 2D estimates from a single camera, scaled by the player's torso length so camera distance doesn't matter.
 
