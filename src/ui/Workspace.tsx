@@ -1,7 +1,9 @@
-import { Columns2, LayoutGrid, Plus, ShieldCheck, Square } from 'lucide-react'
+import { CircleHelp, Columns2, LayoutGrid, Plus, ShieldCheck, Square } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDerived } from './analysis'
 import { useWorkspace } from './context'
+import Guide from './Guide'
+import { shouldAutoOpen } from './guide'
 import LibraryPanel from './LibraryPanel'
 import type { Layout } from './model'
 import StageArt from './StageArt'
@@ -39,7 +41,7 @@ export function BrandMark({ size = 26 }: { size?: number }) {
   )
 }
 
-function TopBar() {
+function TopBar({ onGuide }: { onGuide: () => void }) {
   const { state, dispatch, pickFiles } = useWorkspace()
   return (
     <header className="topbar">
@@ -64,6 +66,9 @@ function TopBar() {
         <span className="device-chip" title="Videos and analysis never leave this device">
           <ShieldCheck size={14} /> On-device
         </span>
+        <button className="btn ghost guide-btn" onClick={onGuide} title="How to film and use the app" aria-label="Open the guide">
+          <CircleHelp size={15} /> <span>Guide</span>
+        </button>
         <button className="btn" onClick={pickFiles}>
           <Plus size={15} /> Add videos
         </button>
@@ -78,6 +83,8 @@ export default function Workspace() {
   const activeDerived = useDerived(ws.activeClip, ws.sourceOf(ws.activeClip))
   const centerRef = useRef<HTMLDivElement>(null)
   const [center, setCenter] = useState({ w: 0, h: 0 })
+  // The guided first run opens on a first visit and from the Guide button any time.
+  const [guide, setGuide] = useState(() => shouldAutoOpen(window.location.search))
 
   useEffect(() => {
     const el = centerRef.current
@@ -141,7 +148,7 @@ export default function Workspace() {
 
   return (
     <div className="ws">
-      <TopBar />
+      <TopBar onGuide={() => setGuide(true)} />
       <div className="ws-main">
         <Rail />
         <ToolsPanel />
@@ -160,6 +167,7 @@ export default function Workspace() {
         </div>
         <LibraryPanel />
       </div>
+      {guide && <Guide onClose={() => setGuide(false)} />}
     </div>
   )
 }
