@@ -5,6 +5,7 @@ import { useWorkspace } from './context'
 import LibraryPanel from './LibraryPanel'
 import type { Layout } from './model'
 import StageArt from './StageArt'
+import wordmark from '../assets/brand/paideia-kinesis-b-chrome.svg'
 import SummaryBar from './SummaryBar'
 import ToolPill from './ToolPill'
 import ToolsPanel, { Rail } from './ToolsPanel'
@@ -44,9 +45,7 @@ function TopBar() {
     <header className="topbar">
       <div className="brand">
         <BrandMark />
-        <span className="wordmark">
-          PAIDEIA <b>KINESIS</b>
-        </span>
+        <img className="wordmark" src={wordmark} alt="Paideia Kinesis" width="222" height="27" draggable={false} />
         <span className="app-pill">
           <span className="ball" aria-hidden />
           Pickleball
