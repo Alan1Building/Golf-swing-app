@@ -14,6 +14,7 @@ import {
   isFrontal,
   isSideOn,
   kneeValgus,
+  viewAllowed,
   metric,
   thighBehind,
   worse,
@@ -22,12 +23,12 @@ import {
 const ankleGap = (b: Body) => Math.abs(b[LM.leftAnkle].x - b[LM.rightAnkle].x)
 
 export const baseAndFeet: Check = (ctx) => {
-  const { bodies, n, L, shots, view, hasReady, hipSpeed } = ctx
-  if (view !== 'front-back') return []
+  const { bodies, n, L, shots, hasReady, hipSpeed } = ctx
+  if (!viewAllowed(ctx, 'front-back')) return []
   const metrics: Metric[] = []
 
-  if (hasReady) {
-    const ready = inView(ctx.ready, isFrontal)
+  const ready = hasReady ? inView(ctx, ctx.ready, isFrontal, 10) : []
+  if (ready.length) {
     const ratio = median(
       ready.map((b) => ankleGap(b) / (Math.abs(b[LM.leftShoulder].x - b[LM.rightShoulder].x) || 1e-6)),
     )
@@ -53,7 +54,7 @@ export const baseAndFeet: Check = (ctx) => {
   // Knees over toes when the legs are loaded: just before each shot, and when pushing off to move.
   const loaded: Body[] = shots.flatMap((s) => bodies.slice(Math.max(0, s.frame - 8), s.frame + 1))
   for (let i = 0; i < n; i++) if (hipSpeed[i] > 1) loaded.push(bodies[i])
-  const sample = inView(loaded.length >= 5 ? loaded : ctx.ready, isFrontal)
+  const sample = inView(ctx, loaded.length >= 5 ? loaded : ctx.ready, isFrontal)
   if (sample.length >= 5) {
     const angle = percentile(
       sample.map((b) =>
@@ -62,7 +63,7 @@ export const baseAndFeet: Check = (ctx) => {
           kneeValgus(b, LM.rightHip, LM.rightKnee, LM.rightAnkle),
         ),
       ),
-      0.75,
+      0.5,
     )
     // Knee spacing against where straight legs would put the knees (midway
     // between hip and ankle spacing), so a wide stance isn't mistaken for caving.
@@ -105,8 +106,16 @@ export const baseAndFeet: Check = (ctx) => {
     const bounces: number[] = []
     let crossed = 0
     for (const { from, to } of segments) {
-      const ys = bodies.slice(from, to + 1).map((b) => hips(b).y)
-      bounces.push((Math.max(...ys) - Math.min(...ys)) / L)
+      // Hip height above the feet, so moving toward or away from the camera doesn't read as bounce.
+      const raw = bodies.slice(from, to + 1).map((b) => b[LM.leftAnkle].y / 2 + b[LM.rightAnkle].y / 2 - hips(b).y)
+      // Bounce is the step-to-step bob, so take out slow changes (sinking
+      // into or rising out of a crouch) with a 0.4 s moving average.
+      const w = Math.max(1, Math.round(frames(0.4) / 2))
+      const ys = raw.map((y, k) => {
+        const win = raw.slice(Math.max(0, k - w), k + w + 1)
+        return y - win.reduce((a, c) => a + c, 0) / win.length
+      })
+      bounces.push((percentile(ys, 0.9) - percentile(ys, 0.1)) / L)
       const side0 = Math.sign(bodies[from][LM.leftAnkle].x - bodies[from][LM.rightAnkle].x)
       if (bodies.slice(from, to + 1).some((b) => Math.sign(b[LM.leftAnkle].x - b[LM.rightAnkle].x) !== side0)) crossed++
     }
@@ -135,12 +144,12 @@ export const baseAndFeet: Check = (ctx) => {
 }
 
 export const pushOff: Check = (ctx) => {
-  const { bodies, n, power, view, hipSpeed, ready, hasReady } = ctx
-  if (view !== 'side') return []
+  const { bodies, n, power, hipSpeed, ready, hasReady } = ctx
+  if (!viewAllowed(ctx, 'side')) return []
   const metrics: Metric[] = []
   const moving: Body[] = bodies.filter((_, i) => hipSpeed[i] > 1)
   for (const s of power) moving.push(...bodies.slice(Math.max(0, s.frame - frames(0.2)), Math.min(n, s.frame + frames(0.2))))
-  const sample = inView(moving, isSideOn)
+  const sample = inView(ctx, moving, isSideOn, 10)
   if (sample.length < 10) return []
 
   // Heel lifts and the push comes through the ball of the foot. Only feet
@@ -177,7 +186,11 @@ export const pushOff: Check = (ctx) => {
   const pushes = sample.map((b) => {
     const f = facing(b)
     return {
-      thigh: Math.max(thighBehind(b, LM.leftHip, LM.leftKnee, f), thighBehind(b, LM.rightHip, LM.rightKnee, f)),
+      // Beyond 60° behind vertical is a tracking error, not a real hip position.
+      thigh: Math.max(
+        ...[thighBehind(b, LM.leftHip, LM.leftKnee, f), thighBehind(b, LM.rightHip, LM.rightKnee, f)].filter((a) => a < 60),
+        -90,
+      ),
       lean: Math.abs(tiltFromVertical(hips(b), shoulders(b))),
     }
   })

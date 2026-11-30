@@ -7,7 +7,7 @@
  * Soft shots (dinks, resets, blocks) are the opposite: compact, with little
  * turn. On every shot the head stays quiet and over the feet.
  */
-import { dist, feet, hips, median, shoulders, tiltFromVertical, type Body } from '../body'
+import { dist, feet, hips, median, percentile, shoulders, tiltFromVertical, type Body } from '../body'
 import type { Check, CheckContext, Metric, Shot } from '../movement'
 import { LM } from '../pose'
 import {
@@ -19,6 +19,7 @@ import {
   inches,
   isFrontal,
   metric,
+  viewAllowed,
   plural,
   readyRotation,
   shareStatus,
@@ -44,10 +45,14 @@ function squareWidths(ctx: CheckContext): { sh: number; hp: number } {
 const turnFromWidth = (now: number, square: number) => (Math.acos(Math.min(1, now / (square || 1e-6))) * 180) / Math.PI
 
 export const strokes: Check = (ctx) => {
-  const { bodies, n, L, shots, power, view, hipCenters, paddleWrist, freeWrist } = ctx
+  const { bodies, n, L, shots, power, paddleWrist, freeWrist } = ctx
   if (shots.length === 0) return []
   const metrics: Metric[] = []
-  const frontal = view === 'front-back'
+  // Shots filmed square-on (front or behind) for the checks that need that angle.
+  const squareOn = (list: Shot[]) =>
+    !viewAllowed(ctx, 'front-back') ? [] : ctx.forcedView ? list : list.filter((s) => isFrontal(bodies[s.frame]))
+  const frontShots = squareOn(shots)
+  const frontPower = squareOn(power)
   const soft = shots.filter((s) => !s.power)
   const readyRot = readyRotation(ctx)
   const refRot = readyRot ?? median(bodies.map(shoulderRotation))
@@ -78,12 +83,13 @@ export const strokes: Check = (ctx) => {
     )
   }
 
-  if (frontal) {
+  if (frontShots.length > 0) {
+    // Head position relative to the feet, so moving across the court doesn't count as head movement.
     const travel = median(
-      shots.map((s) => {
+      frontShots.map((s) => {
         const win = bodies.slice(Math.max(0, s.frame - frames(0.15)), Math.min(n, s.frame + frames(0.15) + 1))
-        const xs = win.map((b) => b[LM.nose].x)
-        const ys = win.map((b) => b[LM.nose].y)
+        const xs = win.map((b) => b[LM.nose].x - feet(b).x)
+        const ys = win.map((b) => b[LM.nose].y - feet(b).y)
         return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / L
       }),
     )
@@ -109,8 +115,12 @@ export const strokes: Check = (ctx) => {
     // Legs: a visible sink and push.
     const legs = median(
       power.map((s) => {
-        const ys = hipCenters.slice(Math.max(0, s.frame - frames(0.6)), Math.min(n, s.frame + 4)).map((h) => h.y)
-        return (Math.max(...ys) - Math.min(...ys)) / L
+        // Hip height above the feet, so stepping toward or away from the camera doesn't count.
+        const ys = bodies
+          .slice(Math.max(0, s.frame - frames(0.6)), Math.min(n, s.frame + 4))
+          .map((b) => feet(b).y - hips(b).y)
+        // Middle 80% of the range: ankle points jitter, and one bad frame shouldn't count as a big sink.
+        return (percentile(ys, 0.9) - percentile(ys, 0.1)) / L
       }),
     )
     metrics.push(
@@ -163,10 +173,8 @@ export const strokes: Check = (ctx) => {
       }),
     )
 
-    if (frontal) {
-      // Only shots where the body faces the camera within about 30°, if there are any.
-      const squareOn = power.filter((s) => isFrontal(bodies[s.frame]))
-      const facing = squareOn.length ? squareOn : power
+    if (frontPower.length > 0) {
+      const facing = frontPower
       const sq = squareWidths(ctx)
       // Chest turns past hips at the end of the backswing.
       const sep = median(
@@ -186,8 +194,8 @@ export const strokes: Check = (ctx) => {
           label: 'Chest turns past hips',
           value: sep,
           display: `≈${Math.max(0, sep).toFixed(0)}° more than the hips`,
-          target: '25° or more at the end of the backswing',
-          status: grade(sep, [25, 180], [10, 180]),
+          target: '15° or more at the end of the backswing',
+          status: grade(sep, [15, 180], [5, 180]),
           feedback: (s) =>
             s === 'good'
               ? 'Your chest winds further than your hips in the backswing, stretching the body like a spring across the trunk.'
@@ -282,7 +290,7 @@ export const strokes: Check = (ctx) => {
       const b = backswingEnd(ctx, s, refRot)
       const after = Math.min(n - 1, s.frame + frames(0.17))
       const swingDir = Math.sign(wrap(shoulderRotation(bodies[s.frame]) - shoulderRotation(bodies[b]))) || 1
-      const keepsTurning = wrap(shoulderRotation(bodies[after]) - shoulderRotation(bodies[s.frame])) * swingDir >= 10
+      const keepsTurning = wrap(shoulderRotation(bodies[after]) - shoulderRotation(bodies[s.frame])) * swingDir >= 5
       const midB = hips(bodies[b]).x
       const midA = hips(bodies[after]).x
       const crosses =
@@ -315,8 +323,9 @@ export const strokes: Check = (ctx) => {
   if (soft.length > 0) {
     const compact = soft.map((s) => {
       const win = bodies.slice(Math.max(0, s.frame - frames(0.4)), Math.min(n, s.frame + frames(0.2) + 1))
+      // Middle 80% of the range, so single-frame tracking spikes don't count as a turn.
       const rots = win.map((b) => wrap(shoulderRotation(b) - refRot))
-      return Math.max(...rots) - Math.min(...rots) < 35 ? 1 : 0
+      return percentile(rots, 0.9) - percentile(rots, 0.1) < 45 ? 1 : 0
     })
     const soft2 = shareStatus(compact)
     metrics.push(

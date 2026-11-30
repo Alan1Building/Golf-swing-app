@@ -14,7 +14,7 @@
  * are estimates. Some checks only make sense from one camera angle and are
  * left out otherwise.
  */
-import { dist, hips, median, percentile, prepareFrames, torso, type Body, type P } from './body'
+import { dist, hips, median, percentile, prepareFrames, rejectOutliers, torso, validMask, type Body, type P } from './body'
 import { CHECKS, PRIORITY } from './checks/index'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
 
@@ -81,6 +81,12 @@ export type CheckContext = {
   hipSpeed: number[]
   /** True for frames within a shot's wind-up or follow-through. */
   nearShot: boolean[]
+  /**
+   * True when the player chose the camera view. Then only that view's checks
+   * run, on all frames. Otherwise every check runs on just the frames filmed
+   * from its angle, so a clip that mixes angles gets both kinds of feedback.
+   */
+  forcedView: boolean
   /** Landmark indices of the paddle wrist and the free (non-paddle) wrist. */
   paddleWrist: number
   freeWrist: number
@@ -133,14 +139,17 @@ export function detectView(bodies: Body[]): View {
 }
 
 export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: MovementOptions = {}): MovementReport | null {
-  const bodies = prepareFrames(frames, aspect)
+  const cleaned = rejectOutliers(frames, aspect)
+  const bodies = prepareFrames(cleaned, aspect, 0.35)
   if (!bodies || bodies.length < 10) return null
+  // Frames inside long gaps (player out of view) are filled-in guesses: no shots, speeds or ready moments there.
+  const valid = validMask(cleaned)
   const n = bodies.length
   const L = median(bodies.map(torso)) || 1
   const warnings: string[] = []
 
-  const vLeft = speedOf(bodies, LM.leftWrist, L)
-  const vRight = speedOf(bodies, LM.rightWrist, L)
+  const vLeft = speedOf(bodies, LM.leftWrist, L).map((x, i) => (valid[i] ? x : 0))
+  const vRight = speedOf(bodies, LM.rightWrist, L).map((x, i) => (valid[i] ? x : 0))
   const autoHand: Hand = percentile(vRight, 0.95) >= percentile(vLeft, 0.95) ? 'right' : 'left'
   const hand = opts.hand ?? autoHand
   const v = hand === 'right' ? vRight : vLeft
@@ -151,7 +160,7 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
   const view = opts.view ?? autoView
 
   const hipCenters = bodies.map(hips)
-  const hipSpeed = hipCenters.map((h, i) => (i === 0 ? 0 : (Math.abs(h.x - hipCenters[i - 1].x) / L) * FPS))
+  const hipSpeed = hipCenters.map((h, i) => (i === 0 || !valid[i] ? 0 : (Math.abs(h.x - hipCenters[i - 1].x) / L) * FPS))
 
   // Ready frames: between shots, paddle hand quiet, not running.
   const nearShot = new Array<boolean>(n).fill(false)
@@ -166,7 +175,7 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     if (hipSpeed[i] < 1.5) continue
     for (let j = i + 1; j <= Math.min(n - 1, i + Math.round(FPS * 0.3)); j++) braking[j] = true
   }
-  const ready = bodies.filter((_, i) => !nearShot[i] && !braking[i] && v[i] < 3 && hipSpeed[i] < 1.5)
+  const ready = bodies.filter((_, i) => valid[i] && !nearShot[i] && !braking[i] && v[i] < 3 && hipSpeed[i] < 1.5)
   const hasReady = ready.length >= 10
 
   if (shots.length === 0) {
@@ -191,6 +200,7 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
     hipCenters,
     hipSpeed,
     nearShot,
+    forcedView: opts.view !== undefined,
     paddleWrist,
     freeWrist,
   }
