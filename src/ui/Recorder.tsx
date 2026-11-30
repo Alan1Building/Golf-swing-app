@@ -304,7 +304,7 @@ export default function Recorder({ onClose, onSaved }: { onClose: () => void; on
               <span className={levelOK ? 'rec-hint gold' : 'rec-hint'}>{levelOK ? 'Level' : `Tilted ${Math.abs(Math.round(level.roll))}°. Straighten the phone`}</span>
             )}
             {level.pitch !== null && !recording && level.pitch < -18 && <span className="rec-hint">Aim the camera a little lower</span>}
-            {level.ask && (
+            {level.ask && !recording && (
               <button className="rec-hint btn ghost small" onClick={level.ask}>
                 Show the level
               </button>

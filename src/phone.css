@@ -11,6 +11,7 @@
 
 @media (max-width: 960px) {
   .ws.is-phone {
+    overflow-x: clip;
     --nav-h: 66px;
     --top-h: 54px;
     min-height: 100dvh;
@@ -131,7 +132,8 @@
   .is-phone .ws-main > .session {
     flex-direction: column;
     min-height: calc(100dvh - var(--top-h) - var(--nav-h) - 24px);
-    overflow: visible;
+    /* Clip the page's decorations sideways, but let it grow and scroll with the page. */
+    overflow: clip;
   }
   .is-phone .session-scroll {
     height: auto;
@@ -166,22 +168,18 @@
   .is-phone .panes.n4 .pane.empty {
     min-height: 150px;
   }
-  /* Tools: the video stays in view while the tools scroll beneath it. */
-  .is-phone.ph-tools .ws-main > .center {
-    position: sticky;
-    top: calc(var(--top-h) + env(safe-area-inset-top) - 6px);
-    z-index: 12;
-  }
+  /* Tools: a smaller video with its own play button and filmstrip, then the tools. */
   .is-phone.ph-tools .summary,
-  .is-phone.ph-tools .tool-pill {
+  .is-phone.ph-tools .tool-pill,
+  .is-phone.ph-tools .transport {
     display: none;
   }
   .is-phone.ph-tools .pane-frame {
-    width: min(100%, 30dvh * var(--ar));
+    width: min(100%, 26dvh * var(--ar));
   }
   .is-phone.ph-tools .panes.n2 .pane-frame,
   .is-phone.ph-tools .panes.n4 .pane-frame {
-    width: min(100%, 17dvh * var(--ar));
+    width: min(100%, 15dvh * var(--ar));
   }
   .is-phone.ph-tools .pane.empty {
     min-height: 0;
@@ -227,10 +225,30 @@
     flex: none;
     overflow: visible;
   }
+  /* The main action stays in reach, clear of the raised record button. */
   .is-phone .tools .cta {
     position: sticky;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
     z-index: 5;
+    border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    /* Fades in from the panel's own navy, so the tools slide under it softly. */
+    background: linear-gradient(180deg, rgba(10, 11, 38, 0) 0%, rgba(10, 11, 38, 0.9) 38%, rgba(10, 11, 38, 0.96) 100%);
+  }
+  .is-phone .tools {
+    padding-bottom: 6px;
+  }
+
+  /* "Following the player we tracked best": one flowing line, not three columns. */
+  .is-phone .following {
+    display: block;
+    border-radius: 14px;
+    line-height: 1.5;
+  }
+  .is-phone .following svg {
+    display: inline;
+    vertical-align: -2px;
+    margin-right: 6px;
   }
 
   /* ---- Clips ---- */
@@ -261,7 +279,9 @@
   /* ---- Touch: a full-width filmstrip to trim with a thumb ---- */
   .is-phone .panes.n1 .pane-foot {
     flex-wrap: wrap;
-    row-gap: 8px;
+    row-gap: 6px;
+    height: auto;
+    padding-top: 6px;
   }
   .is-phone .panes.n1 .trim {
     order: 3;
