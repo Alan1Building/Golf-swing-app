@@ -9,7 +9,11 @@ import {
 } from '../lib/drawing'
 import { buildReport, type Handed, type View } from '../lib/metrics'
 import SwingReportPanel from './SwingReportPanel'
-import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, type Point, type PoseFrame } from '../lib/pose'
+import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, handsMidpoint, type Point, type PoseFrame } from '../lib/pose'
+import { buildClubTrack, type ClubDetection } from '../lib/clubTrack'
+import { buildClubMetrics } from '../lib/clubMetrics'
+import { drawClub } from '../lib/clubDrawing'
+import ClubPanel from './ClubPanel'
 
 const FRAME = 1 / 30
 const SPEEDS = [1, 0.5, 0.25, 0.125]
@@ -49,19 +53,39 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   const [viewOverride, setViewOverride] = useState<View | undefined>()
   const [handedOverride, setHandedOverride] = useState<Handed | undefined>()
 
-  const analyzing = progress !== null
+  const [clubDets, setClubDets] = useState<ClubDetection[] | null>(null)
+  const [clubProgress, setClubProgress] = useState<number | null>(null)
+  const [clubError, setClubError] = useState<string | null>(null)
+  const [showClub, setShowClub] = useState(true)
+
+  const analyzing = progress !== null || clubProgress !== null
 
   const report = useMemo(
     () => (frames.length ? buildReport(frames, aspect, { view: viewOverride, handed: handedOverride }) : null),
     [frames, aspect, viewOverride, handedOverride],
   )
 
+  const clubTrack = useMemo(
+    () =>
+      clubDets
+        ? buildClubTrack(clubDets, {
+            aspect,
+            gripFromPose: frames.map((f) => (f.landmarks ? handsMidpoint(f.landmarks) : null)),
+          })
+        : null,
+    [clubDets, frames, aspect],
+  )
+  const clubSummary = useMemo(
+    () => (clubTrack && report ? buildClubMetrics(clubTrack, report, frames, aspect) : null),
+    [clubTrack, report, frames, aspect],
+  )
+
   // Expose analysis data for debugging and automated checks (?debug in the URL).
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('debug')) {
-      ;(window as unknown as { __swing: unknown }).__swing = { frames, aspect, report }
+      ;(window as unknown as { __swing: unknown }).__swing = { frames, aspect, report, clubDets, clubTrack, clubSummary }
     }
-  }, [frames, aspect, report])
+  }, [frames, aspect, report, clubDets, clubTrack, clubSummary])
 
   // ---- Drawing -----------------------------------------------------------
   const redraw = useCallback(() => {
@@ -75,6 +99,13 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     if (showSkeleton && frames.length > 0 && !analyzing) {
       drawPose(ctx, frames, frameAt(frames, video.currentTime), s, showTrail, report?.times.address ?? 0)
     }
+    if (showClub && clubTrack && !analyzing) {
+      const i = Math.min(clubTrack.length - 1, Math.max(0, Math.round(video.currentTime * ANALYSIS_FPS)))
+      drawClub(ctx, clubTrack, i, s, {
+        trailFrom: report?.phases.address ?? 0,
+        planeLines: clubSummary?.planeLines,
+      })
+    }
     const preview: Shape[] = []
     if (drag) {
       preview.push(
@@ -85,7 +116,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     }
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, color, s)
-  }, [frames, showSkeleton, showTrail, shapes, drag, pending, color, analyzing, report])
+  }, [frames, showSkeleton, showTrail, shapes, drag, pending, color, analyzing, report, showClub, clubTrack, clubSummary])
 
   // Keep the canvas pixel size matched to its on-screen size.
   useEffect(() => {
@@ -180,8 +211,11 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     setAnalysisError(null)
     setProgress(0)
     setFrames([])
+    setClubDets(null)
+    setClubError(null)
+    let result: PoseFrame[]
     try {
-      const result = await analyzeVideo(v, setProgress, ac.signal)
+      result = await analyzeVideo(v, setProgress, ac.signal)
       const found = result.filter((f) => f.landmarks).length
       if (found === 0) {
         setAnalysisError("We couldn't find a golfer in this video. Try a clip where the whole body is in frame.")
@@ -194,8 +228,35 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
         console.error(err)
         setAnalysisError('Body tracking failed to load. Check your connection and try again.')
       }
+      return
     } finally {
       setProgress(null)
+    }
+    await runClubTracking(v, result, ac.signal)
+  }
+
+  // ---- Club tracking -----------------------------------------------------
+  async function runClubTracking(v: HTMLVideoElement, poseFrames: PoseFrame[], signal: AbortSignal) {
+    if (!poseFrames.length || signal.aborted) return
+    // Only the swing itself needs the club: a little before address to a little after finish.
+    const swing = buildReport(poseFrames, aspect)
+    const pad = Math.round(ANALYSIS_FPS / 3)
+    const range = swing
+      ? { from: swing.phases.address - pad, to: swing.phases.finish + pad }
+      : { from: 0, to: poseFrames.length - 1 }
+    setClubProgress(0)
+    try {
+      const { detectClub } = await import('../lib/club')
+      const dets = await detectClub(v, poseFrames.length, range, setClubProgress, signal)
+      if (dets) setClubDets(dets)
+      setTime(v.currentTime)
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        console.error(err)
+        setClubError('Club tracking failed to load. Check your connection and try again.')
+      }
+    } finally {
+      setClubProgress(null)
     }
   }
 
@@ -296,9 +357,12 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
           />
           {analyzing && (
             <div className="analyzing">
-              <div>Tracking body… {Math.round((progress ?? 0) * 100)}%</div>
+              <div>
+                {clubProgress !== null ? 'Tracking club…' : 'Tracking body…'}{' '}
+                {Math.round((clubProgress ?? progress ?? 0) * 100)}%
+              </div>
               <div className="bar">
-                <span style={{ width: `${(progress ?? 0) * 100}%` }} />
+                <span style={{ width: `${(clubProgress ?? progress ?? 0) * 100}%` }} />
               </div>
               <button className="ghost" onClick={() => abortRef.current?.abort()}>
                 Cancel
@@ -395,6 +459,15 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
             </p>
           )}
         </div>
+
+        {(clubSummary || clubError) && (
+          <ClubPanel
+            summary={clubSummary}
+            error={clubError}
+            show={showClub}
+            onShow={setShowClub}
+          />
+        )}
 
         {report && (
           <SwingReportPanel

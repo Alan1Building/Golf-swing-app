@@ -25,3 +25,4 @@ dist-ssr
 
 # Copied from node_modules by scripts/copy-mediapipe.mjs
 public/mediapipe/
+public/ort/
