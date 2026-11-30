@@ -502,12 +502,12 @@ function YouCard() {
           )
         })}
       </div>
-      <div className="btn-row">
+      <div className="btn-row you-card-actions">
         <button className="btn" onClick={pickOnVideo}>
           <UserRound size={15} /> {youHere ? 'Pick again on the video' : 'Pick me on the video'}
         </button>
         {state.me && (
-          <button className="btn ghost" onClick={() => dispatch({ type: 'setMe', me: null })} title="Forget who you are on this device">
+          <button className="btn ghost small" onClick={() => dispatch({ type: 'setMe', me: null })} title="Forget who you are on this device">
             Forget me
           </button>
         )}

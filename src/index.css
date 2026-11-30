@@ -3483,7 +3483,8 @@ kbd {
 .picker-tag {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
+  /* Under the feet, so the prompt along the top never hides a name. */
+  top: calc(100% + 6px);
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -3500,13 +3501,13 @@ kbd {
   box-shadow: 0 6px 18px rgba(4, 4, 18, 0.45);
 }
 .picker-ring.inside .picker-tag {
-  bottom: auto;
-  top: 6px;
+  top: auto;
+  bottom: 6px;
 }
 @keyframes picker-rise {
   from {
     opacity: 0;
-    transform: translate(-50%, 14px);
+    transform: translate(-50%, -10px);
   }
 }
 .picker-ring.guess .picker-tag,
@@ -3542,7 +3543,7 @@ kbd {
 .picker-card {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  top: 12px;
   transform: translateX(-50%);
   width: min(460px, calc(100% - 24px));
   display: grid;
@@ -3580,8 +3581,52 @@ kbd {
   box-shadow: var(--pearl-shadow);
   color: #16143d !important;
 }
-.panes.n4 .picker-card div span {
-  display: none;
+.pane-frame {
+  container-type: inline-size;
+}
+/* Small panes: a slim one-line prompt that leaves the players free to tap. */
+@container (max-width: 520px) {
+  .picker-card {
+    left: auto;
+    right: 8px;
+    top: 8px;
+    transform: none;
+    width: auto;
+    gap: 6px;
+    padding: 3px 3px 3px 11px;
+    border-radius: 999px;
+    grid-template-columns: auto auto;
+    animation: guide-fade 0.3s ease-out;
+  }
+  .picker-card div span,
+  .picker-card strong,
+  .picker-icon {
+    display: none;
+  }
+  .picker-short {
+    display: inline !important;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 620;
+    color: var(--gold-2);
+    white-space: nowrap;
+  }
+  .picker-card .btn.small {
+    height: 24px;
+    font-size: 11.5px;
+  }
+  .picker-tag {
+    height: 20px;
+    font-size: 10.5px;
+    padding: 0 8px 0 5px;
+  }
+  .picker-toast {
+    bottom: 8px;
+    font-size: 11.5px;
+  }
+  .picker-more {
+    display: none;
+  }
 }
 
 .picker-thanks {
@@ -3640,6 +3685,15 @@ kbd {
   text-overflow: ellipsis;
 }
 
+.picker-more {
+  font-style: normal;
+}
+.picker-short {
+  display: none;
+}
+.you-card-actions {
+  flex-wrap: wrap;
+}
 .you-chips .chip {
   display: inline-flex;
   align-items: center;

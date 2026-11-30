@@ -238,9 +238,10 @@ export default function VideoPane({ index }: { index: number }) {
                 </span>
               )}
               {!busy && analysis?.status === 'done' && !stale && !analysis.error && (
-                <span className="status-chip done">
+                <span className="status-chip done" title="Analyzed">
                   <Sparkles size={12} />
-                  Analyzed
+                  {/* Make room for the You button in narrow panes. */}
+                  {!(several && state.layout !== 1) && 'Analyzed'}
                 </span>
               )}
               {!busy && stale && (

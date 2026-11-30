@@ -73,7 +73,7 @@ export default function PlayerPicker({ pane, clip, derived, asking, auto }: { pa
               p.box && (
                 <button
                   key={derived.tracks[p.i].id}
-                  className={['picker-ring', p.box.y < 0.08 && 'inside', p.i === guess && 'guess', p.i === derived.chosen && youHere && 'you'].filter(Boolean).join(' ')}
+                  className={['picker-ring', p.box.y + p.box.h > 0.9 && 'inside', p.i === guess && 'guess', p.i === derived.chosen && youHere && 'you'].filter(Boolean).join(' ')}
                   style={{ ...boxStyle(p.box), '--shirt': p.color ?? 'var(--peri-2)' } as CSSProperties}
                   onClick={(e) => {
                     e.stopPropagation()
@@ -94,6 +94,7 @@ export default function PlayerPicker({ pane, clip, derived, asking, auto }: { pa
               <UserRound size={16} />
             </span>
             <div>
+              <em className="picker-short">Tap yourself</em>
               <strong>{state.me && auto ? "We couldn't spot you here" : 'Which one is you?'}</strong>
               <span>
                 {inView.length
@@ -114,7 +115,7 @@ export default function PlayerPicker({ pane, clip, derived, asking, auto }: { pa
             <Check size={15} />
             <span>
               Got it, that's you.{' '}
-              {thanks.clips > 1 ? `Following you in all ${thanks.clips} clips.` : 'Following you from here on.'}
+              <em className="picker-more">{thanks.clips > 2 ? `Following you in all ${thanks.clips} clips.` : thanks.clips === 2 ? 'Following you in both clips.' : 'Following you from here on.'}</em>
             </span>
             <button className="btn ghost small" onClick={thanks.undo}>
               <Undo2 size={13} /> Undo
