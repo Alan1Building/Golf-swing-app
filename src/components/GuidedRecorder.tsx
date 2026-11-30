@@ -80,7 +80,7 @@ export default function GuidedRecorder({ onDone, onCancel }: Props) {
           v.srcObject = stream
           await v.play().catch(() => {})
         }
-        await loadPoseLandmarker()
+        await loadPoseLandmarker('full')
         if (!cancelled) setPhase('lining-up')
       } catch (err) {
         console.error(err)
@@ -137,7 +137,7 @@ export default function GuidedRecorder({ onDone, onCancel }: Props) {
       }
       const a = v.videoWidth / v.videoHeight || 9 / 16
       setAspect(a)
-      const landmarker = await loadPoseLandmarker()
+      const landmarker = await loadPoseLandmarker('full')
       let lm: Point[] | null = null
       try {
         lm = detectNow(landmarker, v)

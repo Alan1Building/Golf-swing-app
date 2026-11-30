@@ -9,7 +9,7 @@ import {
 } from '../lib/drawing'
 import { buildReport, type Handed, type View } from '../lib/metrics'
 import SwingReportPanel from './SwingReportPanel'
-import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, type Point, type PoseFrame } from '../lib/pose'
+import { ANALYSIS_FPS, DEFAULT_MODEL, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, type PoseModel, type Point, type PoseFrame } from '../lib/pose'
 
 const FRAME = 1 / 30
 const SPEEDS = [1, 0.5, 0.25, 0.125]
@@ -46,6 +46,10 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   const [showSkeleton, setShowSkeleton] = useState(true)
   const [showTrail, setShowTrail] = useState(true)
   const abortRef = useRef<AbortController | null>(null)
+  const [model, setModel] = useState<PoseModel>(() => {
+    const q = new URLSearchParams(window.location.search).get('model')
+    return q === 'full' || q === 'heavy' ? q : DEFAULT_MODEL
+  })
   const [viewOverride, setViewOverride] = useState<View | undefined>()
   const [handedOverride, setHandedOverride] = useState<Handed | undefined>()
 
@@ -181,7 +185,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     setProgress(0)
     setFrames([])
     try {
-      const result = await analyzeVideo(v, setProgress, ac.signal)
+      const result = await analyzeVideo(v, setProgress, ac.signal, model)
       const found = result.filter((f) => f.landmarks).length
       if (found === 0) {
         setAnalysisError("We couldn't find a golfer in this video. Try a clip where the whole body is in frame.")
@@ -381,6 +385,15 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
             <button className="primary" onClick={runAnalysis} disabled={analyzing}>
               {frames.length ? 'Track again' : 'Track my body'}
             </button>
+            <select
+              value={model}
+              onChange={(e) => setModel(e.target.value as PoseModel)}
+              disabled={analyzing}
+              aria-label="Tracking quality"
+            >
+              <option value="heavy">Most accurate</option>
+              <option value="full">Faster</option>
+            </select>
             {frames.length > 0 && (
               <>
                 <label className="toggle">

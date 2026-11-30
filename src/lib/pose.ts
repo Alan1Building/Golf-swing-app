@@ -1,28 +1,38 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 
 export type Point = { x: number; y: number; visibility?: number }
+/** A 3D landmark in meters, centered between the hips (MediaPipe "world" landmarks). */
+export type Point3 = { x: number; y: number; z: number }
 
 /** One analysed video frame: the time it was taken and the body landmarks found. */
-export type PoseFrame = { t: number; landmarks: Point[] | null }
+export type PoseFrame = { t: number; landmarks: Point[] | null; world?: Point3[] | null }
+
+/**
+ * Body-tracking model. "full" (9 MB) is quicker; "heavy" (30 MB) is more
+ * accurate and slower, which suits offline analysis of a recorded swing.
+ */
+export type PoseModel = 'full' | 'heavy'
+export const DEFAULT_MODEL: PoseModel = 'heavy'
 
 /** How many frames per second the analysis samples. */
 export const ANALYSIS_FPS = 30
 /** Longest stretch of video we analyse, to keep phones responsive. */
 export const MAX_ANALYSIS_SECONDS = 30
 
-let landmarkerPromise: Promise<PoseLandmarker> | null = null
+const landmarkers = new Map<PoseModel, Promise<PoseLandmarker>>()
 // detectForVideo needs strictly increasing timestamps for the life of the
 // landmarker, even across different videos, so keep one running clock.
 let clockMs = 0
 
 const base = import.meta.env.BASE_URL
 
-export function loadPoseLandmarker(): Promise<PoseLandmarker> {
+export function loadPoseLandmarker(model: PoseModel = DEFAULT_MODEL): Promise<PoseLandmarker> {
+  let landmarkerPromise = landmarkers.get(model)
   if (!landmarkerPromise) {
     landmarkerPromise = (async () => {
       const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe/wasm`)
       const options = (delegate: 'GPU' | 'CPU') => ({
-        baseOptions: { modelAssetPath: `${base}models/pose_landmarker_full.task`, delegate },
+        baseOptions: { modelAssetPath: `${base}models/pose_landmarker_${model}.task`, delegate },
         runningMode: 'VIDEO' as const,
         numPoses: 1,
         minPoseDetectionConfidence: 0.5,
@@ -34,9 +44,8 @@ export function loadPoseLandmarker(): Promise<PoseLandmarker> {
         return await PoseLandmarker.createFromOptions(fileset, options('CPU'))
       }
     })()
-    landmarkerPromise.catch(() => {
-      landmarkerPromise = null
-    })
+    landmarkers.set(model, landmarkerPromise)
+    landmarkerPromise.catch(() => landmarkers.delete(model))
   }
   return landmarkerPromise
 }
@@ -71,8 +80,9 @@ export async function analyzeVideo(
   video: HTMLVideoElement,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
+  model: PoseModel = DEFAULT_MODEL,
 ): Promise<PoseFrame[]> {
-  const landmarker = await loadPoseLandmarker()
+  const landmarker = await loadPoseLandmarker(model)
   const duration = Math.min(video.duration, MAX_ANALYSIS_SECONDS)
   const total = Math.max(1, Math.floor(duration * ANALYSIS_FPS))
   const frames: PoseFrame[] = []
@@ -88,9 +98,11 @@ export async function analyzeVideo(
       clockMs += 1000 / ANALYSIS_FPS
       const result = landmarker.detectForVideo(video, clockMs)
       const lm = result.landmarks[0]
+      const w = result.worldLandmarks[0]
       frames.push({
         t,
         landmarks: lm ? lm.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility })) : null,
+        world: w ? w.map((p) => ({ x: p.x, y: p.y, z: p.z })) : null,
       })
       if (i % 3 === 0) onProgress((i + 1) / total)
     }
