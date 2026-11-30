@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sessionFocus } from './coaching'
 import type { Group, Metric, MovementReport, Shot, Status } from './movement'
 import type { ShotSequence, Verdict } from './sequencing'
-import { chainRead, mergeReports, movementScore, pickReps, type ClipReport } from './sessionSummary'
+import { chainRead, groundRead, mergeReports, movementScore, pickReps, type ClipReport } from './sessionSummary'
 
 const m = (id: string, status: Status, group: Group = 'Flow', variant?: string): Metric => ({
   id,
@@ -158,5 +158,20 @@ describe('chainRead', () => {
   it('praises a day of clean waves', () => {
     const read = chainRead([clip('a', report([], [['wave', 20], ['wave', 20], ['wave', 20], ['together', 20]]))])!
     expect(read.line).toContain('one smooth wave')
+  })
+})
+
+describe('from the feet up', () => {
+  it('shows the feet and bow reads it has, and how to film the rest', () => {
+    const rows = groundRead(report([m('inner-ankle', 'good', 'Base and feet'), m('level-hips', 'work', 'Base and feet')]))!
+    expect(rows.find((r) => r.id === 'inner-ankle')).toMatchObject({ status: 'good', needs: null })
+    expect(rows.find((r) => r.id === 'level-hips')?.status).toBe('work')
+    const bow = rows.find((r) => r.id === 'whole-body-bow')!
+    expect(bow.status).toBeNull()
+    expect(bow.needs).toMatch(/side/)
+  })
+  it('is empty without any measures', () => {
+    expect(groundRead(report([]))).toBeNull()
+    expect(groundRead(null)).toBeNull()
   })
 })

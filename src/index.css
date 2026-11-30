@@ -2489,6 +2489,77 @@ kbd {
     grid-template-columns: 70px 264px minmax(0, 1fr) 248px;
   }
 }
+/* From the feet up: the feet and the whole-body bow on the session page. */
+.ground-rows {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ground-rows li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 13em) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(31, 34, 84, 0.72), rgba(26, 28, 74, 0.55));
+  font-size: 13px;
+}
+.ground-rows .dot {
+  transform: translateY(-1px);
+}
+.ground-label {
+  color: var(--pearl);
+}
+.ground-value {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.ground-word {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.ground-rows .good .ground-word {
+  color: var(--good);
+}
+.ground-rows .ok .ground-word {
+  color: var(--ok);
+}
+.ground-rows .work .ground-word {
+  color: var(--work);
+}
+.ground-unread {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.ground-unread summary {
+  cursor: pointer;
+  color: var(--peri-2);
+}
+.ground-unread ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.ground-unread b {
+  font-weight: 560;
+  color: var(--pearl-2);
+}
+@media (max-width: 860px) {
+  .ground-rows li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ground-value {
+    grid-column: 2 / -1;
+  }
+}
+
 @media (max-width: 1180px) {
   .wordmark {
     display: none;

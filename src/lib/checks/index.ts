@@ -13,6 +13,8 @@
  *   angle (see inView in helpers.ts).
  * - Shot type: rotation checks look only at power shots; soft shots are
  *   checked for staying compact instead.
+ * - Feet: checks that read the heel and ankle points skip players too small
+ *   in the picture to show them (see ground.ts).
  * - Braking: ready-position frames skip the 0.3 s after the player stops running.
  * - Ranges are starting points to tune on real footage, except knee tracking,
  *   which follows published landing research.
@@ -20,21 +22,25 @@
 import type { Check } from '../movement'
 import { baseAndFeet, pushOff } from './feet'
 import { flow, recovery, relaxedShoulders } from './flow'
+import { ground } from './ground'
 import { posture } from './posture'
 import { strokes } from './strokes'
 
-export const CHECKS: Check[] = [flow, strokes, pushOff, posture, baseAndFeet, relaxedShoulders, recovery]
+export const CHECKS: Check[] = [flow, strokes, pushOff, posture, baseAndFeet, ...ground, relaxedShoulders, recovery]
 
 export const PRIORITY = [
   'balance',
   'sequence',
   'swing-flow',
   'knee-tracking',
+  'whole-body-bow',
+  'inner-ankle',
   'leg-drive',
   'hip-extension',
   'chest-past-hips',
   'body-powers',
   'side-bend',
+  'level-hips',
   'legs-not-waist',
   'lean-line',
   'weight-forward',

@@ -10,12 +10,17 @@
  *   sequencing score); for a soft shot, how calm the trunk stayed;
  * - smooth: how free of jerks the body's path was through the shot (a
  *   jerk-based smoothness measure on the hips, chest and paddle hand);
- * - quiet: how still the head stayed relative to the body.
+ * - quiet: how still the head stayed relative to the body;
+ * - rooted: how the body loaded from the ground just before contact: one
+ *   long whole-body bow from heels to head when filmed side-on, ankles
+ *   stacked over the heels when filmed from the front or behind (see
+ *   checks/ground.ts). Shots the camera can't judge for it sit in the middle.
  *
  * Parts are ranked against the session's other shots, so the reel always
  * shows the day's best, whatever the level.
  */
 import { dist, median, prepareFrames, shoulders, hips, torso, type Body, type P } from './body'
+import { rootedScore, type Rooted } from './checks/ground'
 import type { MovementReport, Shot } from './movement'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
 import type { ShotSequence } from './sequencing'
@@ -31,7 +36,7 @@ export type ReelSource = {
   aspect: number
 }
 
-export type BeautyParts = { wave: number; smooth: number; quiet: number }
+export type BeautyParts = { wave: number; smooth: number; quiet: number; rooted: number }
 
 export type Moment = {
   clipId: string
@@ -44,6 +49,8 @@ export type Moment = {
   /** 0 to 1: how beautiful the movement was, relative to the session. */
   beauty: number
   parts: BeautyParts
+  /** What the rooted part read: the whole-body bow (side-on) or the ankles (front or behind); null when neither showed. */
+  rootedKind: Rooted['kind'] | null
   /** Short title for the reel's caption. */
   title: string
   /** One plain, positive sentence about what made it good. */
@@ -59,9 +66,11 @@ export const JUDGE_AFTER = 0.5
 export const MIN_GAP = 2.4
 
 const WEIGHTS = {
-  power: { wave: 0.45, smooth: 0.35, quiet: 0.2 },
-  soft: { wave: 0.3, smooth: 0.45, quiet: 0.25 },
+  power: { wave: 0.38, smooth: 0.3, quiet: 0.15, rooted: 0.17 },
+  soft: { wave: 0.25, smooth: 0.37, quiet: 0.2, rooted: 0.18 },
 }
+/** Seconds before contact read for how the body loaded from the ground. */
+const LOAD_BEFORE = 0.35
 /** Full swings read better on video than dinks; among similar reps, show the drive. */
 const POWER_BONUS = 0.06
 
@@ -129,6 +138,7 @@ type Raw = {
   wave: number
   smooth: number | null
   head: number
+  rooted: Rooted | null
 }
 
 /** The trunk's peak turning speed in a shot. */
@@ -153,7 +163,8 @@ function measure(src: ReelSource): Raw[] {
     // A drive is judged by its ground-up wave, and a little by how much the trunk joined in.
     // A soft shot by how calm the trunk stayed (negative, so calmer ranks higher).
     const wave = shot.power ? (seq?.score ?? 0) + Math.min(trunkTurn(seq), 600) / 6000 : -trunkTurn(seq)
-    out.push({ src, index, shot, seq, wave, smooth, head: headTravel(win, scale) })
+    const load = bodies.slice(Math.max(0, Math.round(shot.frame - LOAD_BEFORE * ANALYSIS_FPS)), shot.frame + 1)
+    out.push({ src, index, shot, seq, wave, smooth, head: headTravel(win, scale), rooted: rootedScore(load, scale) })
   })
   return out
 }
@@ -183,12 +194,25 @@ function wordings(m: Omit<Moment, 'title' | 'line' | 'alts'>): Words[] {
   }
   if (m.shot.power && seq?.verdict === 'together') out.push({ title: 'The whole body as one', line: 'Everything turned together into the ball, nothing left behind.' })
   // Then by whichever part stood out most.
-  const parts = (['smooth', 'quiet', 'wave'] as const).slice().sort((a, b) => m.parts[b] - m.parts[a])
+  const keys: ('smooth' | 'quiet' | 'wave' | 'rooted')[] = ['smooth', 'quiet', 'wave']
+  if (m.rootedKind) keys.push('rooted')
+  const parts = keys.sort((a, b) => m.parts[b] - m.parts[a])
+  const rooted: Words[] =
+    m.rootedKind === 'bow'
+      ? [
+          { title: 'Drawn like a bow', line: 'Heels, hips, spine and head loaded as one long line before the shot.' },
+          { title: 'One long line', line: 'Shins and trunk leaned in together, the head riding on the spine.' },
+        ]
+      : [
+          { title: 'Rooted through the feet', line: 'Ankles stacked over the heels, the shot grew up out of the court.' },
+          { title: 'Springy, lifted feet', line: 'The inner ankles stayed high as the legs took the load.' },
+        ]
   const by: Record<(typeof parts)[number], Words[]> = m.shot.power
     ? {
         smooth: [{ title: 'Long, smooth swing', line: 'An unbroken path from the wind-up to the finish.' }],
         quiet: [{ title: 'Quiet head, free swing', line: 'The head stayed still while the body turned freely beneath it.' }],
         wave: [{ title: 'Full, connected swing', line: 'The swing grew out of the body, not just the arm.' }],
+        rooted,
       }
     : {
         smooth: [
@@ -203,6 +227,7 @@ function wordings(m: Omit<Moment, 'title' | 'line' | 'alts'>): Words[] {
           { title: 'Calm and compact', line: 'A quiet chest and a short swing: touch, not effort.' },
           { title: 'Touch, not effort', line: 'The trunk stayed calm and let the paddle do the work.' },
         ],
+        rooted,
       }
   for (const k of parts) out.push(by[k][0])
   for (const k of parts) if (by[k][1]) out.push(by[k][1])
@@ -229,11 +254,19 @@ export function scoreMoments(sources: ReelSource[]): Moment[] {
   const floor = known.length ? Math.min(...known) : 0
   const smoothRank = ranks(smoothVals.map((v) => (Number.isFinite(v) ? v : floor - 1)))
   const quietRank = ranks(raw.map((r) => -r.head))
+  // Rooted is ranked among the shots the camera could judge; the rest sit in the middle.
+  const judged = raw.filter((r) => r.rooted)
+  const rootedRank = new Map<Raw, number>()
+  ranks(judged.map((r) => r.rooted!.score)).forEach((v, i) => rootedRank.set(judged[i], v))
   const moments = raw.map((r, i) => {
-    const parts: BeautyParts = { wave: waveRank.get(r)!, smooth: smoothRank[i], quiet: quietRank[i] }
+    const parts: BeautyParts = { wave: waveRank.get(r)!, smooth: smoothRank[i], quiet: quietRank[i], rooted: rootedRank.get(r) ?? 0.5 }
     const w = r.shot.power ? WEIGHTS.power : WEIGHTS.soft
-    const beauty = Math.min(1, w.wave * parts.wave + w.smooth * parts.smooth + w.quiet * parts.quiet + (r.shot.power ? POWER_BONUS : 0))
-    const base = { clipId: r.src.clipId, index: r.index, shot: r.shot, seq: r.seq, t: r.src.offset + r.shot.t, beauty, parts }
+    // With nothing to judge rootedness on in the whole session, the other parts share its weight.
+    const rw = judged.length ? w.rooted : 0
+    const sum = w.wave * parts.wave + w.smooth * parts.smooth + w.quiet * parts.quiet + rw * parts.rooted
+    const beauty = Math.min(1, sum / (w.wave + w.smooth + w.quiet + rw) + (r.shot.power ? POWER_BONUS : 0))
+    const rootedKind = r.rooted?.kind ?? null
+    const base = { clipId: r.src.clipId, index: r.index, shot: r.shot, seq: r.seq, t: r.src.offset + r.shot.t, beauty, parts, rootedKind }
     const [first, ...alts] = wordings(base)
     return { ...base, ...first, alts }
   })

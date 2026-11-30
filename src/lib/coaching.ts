@@ -170,6 +170,18 @@ const COPY: Record<string, Copy | ((m: Metric) => Copy)> = {
     why: 'Your eyes track the ball better from a stacked head.',
     strength: 'Your head sits stacked over your shoulders.',
   },
+  'whole-body-bow': (m) => {
+    const why = 'Loading as one long line stores spring in the whole back of the body, not just the legs or the arm.'
+    const strength = 'You load into shots as one long, curved line, like a drawn bow.'
+    switch (m.variant) {
+      case 'fold':
+        return { title: 'Load as one long bow', cue: 'As the ball comes, let your shins and trunk lean forward together, hips back over your heels, instead of folding at the waist.', why, strength }
+      case 'head':
+        return { title: 'Let your head finish the line', cue: 'As you load, let your head ride on the end of your spine instead of reaching forward.', why, strength }
+      default:
+        return { title: 'Draw the bow as you load', cue: 'As the ball comes, sit your hips back and let your shins and trunk tilt forward together, one long line from heels to head.', why, strength }
+    }
+  },
   'relaxed-shoulders': {
     title: 'Let your shoulders drop',
     cue: 'Breathe out as you hit and let your shoulders hang away from your ears.',
@@ -211,6 +223,30 @@ const COPY: Record<string, Copy | ((m: Metric) => Copy)> = {
           why: 'Staying level means you are balanced the moment you stop.',
           strength: 'You shuffle level and balanced.',
         },
+  'inner-ankle': {
+    title: 'Keep your inner ankle lifted',
+    cue: 'As your leg takes weight, keep the inner ankle high over the heel and feel the outside of the foot and the big toe both on the court.',
+    why: 'A lifted ankle keeps the foot springy, so the push comes back up through the whole leg.',
+    strength: 'Your inner ankles stay lifted when you load.',
+  },
+  'foot-angle': (m) => {
+    const why = 'A foot that points the way you face sends each push straight through it.'
+    const strength = 'Your feet point ahead, the way you face.'
+    switch (m.variant) {
+      case 'in':
+        return { title: 'Let your toes point ahead', cue: 'While you wait, turn your toes out a touch so they point the way your hips face.', why, strength }
+      case 'uneven':
+        return { title: 'Set both feet the same way', cue: 'While you wait, point both feet ahead alike, neither one splayed out.', why, strength }
+      default:
+        return { title: 'Point your feet more ahead', cue: 'While you wait, bring your toes round so they point nearly the way your hips face.', why, strength }
+    }
+  },
+  'level-hips': {
+    title: 'Keep your hips level on one leg',
+    cue: 'When a foot leaves the court, stand tall through the other leg, as if your hips rest on a shelf.',
+    why: 'Level hips keep you balanced through every step, so you arrive ready to hit.',
+    strength: 'Your hips stay level when you are on one leg.',
+  },
   'big-toe-push': {
     title: 'Push off the ball of your foot',
     cue: 'Let your back heel lift and drive through your big toe as you move.',
