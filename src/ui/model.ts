@@ -6,10 +6,12 @@
  * marks and drawings. Splitting a clip makes two clips that share one source,
  * so cutting never copies or re-encodes video.
  */
+import { lookDistance } from '../lib/appearance'
 import type { CourtMode } from '../lib/court'
 import type { Shape, Tool } from '../lib/drawing'
 import type { Hand, View } from '../lib/movement'
 import { MAX_ANALYSIS_SECONDS, type Point, type RawFrame, type TimeRange } from '../lib/pose'
+import type { Track } from '../lib/tracks'
 
 export type Source = {
   id: string
@@ -41,7 +43,10 @@ export type Clip = {
   thumb: string | null
   createdAt: number
   analysis: Analysis
+  /** Index of the chosen player in the clip's track list. */
   player: number
+  /** Clothing colours of the player picked by hand, used to find them again if the track list changes. */
+  playerLook?: number[]
   view?: View
   hand?: Hand
   court: { mode: CourtMode; taps: Point[] }
@@ -237,6 +242,29 @@ function partName(name: string, part: number) {
 }
 
 export const clipLength = (c: Clip) => Math.max(0, c.end - c.start)
+
+/** Colour distance under which two tracks are taken to be the same person (same-player fragments sit under 0.05). */
+const SAME_PERSON = 0.12
+
+/**
+ * Which track to show for a clip. A player picked by hand is found again by their
+ * clothing colours, so a rebuilt track list (after an app update, say) can't swap
+ * people. Without colours, or with no close match, the stored index is used.
+ */
+export function pickTrack(tracks: Pick<Track, 'look'>[], player: number, look?: number[]): number {
+  const fallback = Math.min(player, Math.max(0, tracks.length - 1))
+  if (!look) return fallback
+  let best = -1
+  let bestDistance = SAME_PERSON
+  tracks.forEach((t, i) => {
+    const d = t.look ? lookDistance(t.look, look) : NaN
+    if (d < bestDistance) {
+      best = i
+      bestDistance = d
+    }
+  })
+  return best >= 0 ? best : fallback
+}
 
 /** True when the saved analysis no longer matches the clip's trim. */
 export function analysisOutOfDate(c: Clip): boolean {

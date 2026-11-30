@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analysisOutOfDate, initialState, newClip, reducer, type Source, type State } from './model'
+import { analysisOutOfDate, initialState, newClip, pickTrack, reducer, type Source, type State } from './model'
 
 const source = (id: string, duration = 12): Source => ({ id, url: `blob:${id}`, name: id, duration, aspect: 16 / 9, addedAt: 0 })
 
@@ -57,5 +57,32 @@ describe('workspace reducer', () => {
     const clip = { ...s.clips[0], analysis: { ...s.clips[0].analysis, status: 'done' as const, range: { start: 0, end: 12 } } }
     expect(analysisOutOfDate(clip)).toBe(false)
     expect(analysisOutOfDate({ ...clip, start: 2 })).toBe(true)
+  })
+})
+
+describe('pickTrack', () => {
+  // Four clothing regions, three colour numbers each.
+  const look = (r: number, g: number, b: number) => [r, g, b, r, g, b, r, g, b, r, g, b]
+  const red = look(0.8, 0.1, 0.1)
+  const blue = look(0.1, 0.2, 0.8)
+  const white = look(0.95, 0.95, 0.95)
+
+  it('uses the stored index when no colours were saved', () => {
+    expect(pickTrack([{ look: red }, { look: blue }], 1)).toBe(1)
+    expect(pickTrack([{ look: red }], 3)).toBe(0)
+  })
+
+  it('finds the picked player again when the track order changes', () => {
+    const tracks = [{ look: white }, { look: red }, { look: blue }]
+    expect(pickTrack(tracks, 0, look(0.12, 0.21, 0.78))).toBe(2)
+  })
+
+  it('falls back to the stored index when nobody is a close match', () => {
+    expect(pickTrack([{ look: red }, { look: white }], 1, blue)).toBe(1)
+  })
+
+  it('ignores tracks without colours', () => {
+    expect(pickTrack([{}, { look: blue }], 0, blue)).toBe(1)
+    expect(pickTrack([{}, {}], 1, blue)).toBe(1)
   })
 })

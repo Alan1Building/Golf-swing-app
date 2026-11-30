@@ -20,7 +20,7 @@ import { ANALYSIS_FPS, analyzeVideo, feetMidpoint, loadPoseLandmarker, type Poin
 import { buildTracks, type Track } from '../lib/tracks'
 import { loadAnalysis, saveAnalysis } from './library'
 import { loadHiddenVideo } from './media'
-import { analysisRange, type Action, type Clip, type Source } from './model'
+import { analysisRange, pickTrack, type Action, type Clip, type Source } from './model'
 
 type Dispatch = (a: Action) => void
 
@@ -77,7 +77,7 @@ export function analyzeClip(clip: Clip, source: Source, dispatch: Dispatch) {
           error: found ? null : "We couldn't find a player in this clip. Try one where your whole body is in frame.",
         },
       })
-      dispatch({ type: 'patchClip', id: clip.id, patch: { player: 0 } })
+      dispatch({ type: 'patchClip', id: clip.id, patch: { player: 0, playerLook: undefined } })
       void saveAnalysis(clip.id, raw, range)
     } catch (err) {
       const cancelled = (err as Error).name === 'AbortError'
@@ -147,7 +147,7 @@ function reportFor(frames: PoseFrame[], aspect: number, clip: Clip): MovementRep
 export function derive(clip: Clip, aspect: number): Derived {
   const raw = clip.analysis.raw
   const tracks = raw.length ? tracksFor(raw, aspect) : []
-  const chosen = Math.min(clip.player, Math.max(0, tracks.length - 1))
+  const chosen = pickTrack(tracks, clip.player, clip.playerLook)
   const frames = tracks[chosen]?.frames ?? []
   const others = tracks.filter((_, i) => i !== chosen).map((t) => t.frames)
   const report = reportFor(frames, aspect, clip)
@@ -168,6 +168,7 @@ export function useDerived(clip: Clip | null, source: Source | null): Derived | 
   const aspect = source?.aspect ?? 16 / 9
   const raw = clip?.analysis.raw
   const player = clip?.player
+  const playerLook = clip?.playerLook
   const view = clip?.view
   const hand = clip?.hand
   const court = clip?.court
@@ -176,6 +177,6 @@ export function useDerived(clip: Clip | null, source: Source | null): Derived | 
     () => (clip ? derive(clip, aspect) : null),
     // Recompute only when the inputs to the analysis change, not on every trim drag.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [raw, player, view, hand, court, range, aspect, clip?.id],
+    [raw, player, playerLook, view, hand, court, range, aspect, clip?.id],
   )
 }
