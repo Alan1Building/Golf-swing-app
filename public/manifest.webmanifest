@@ -1,13 +1,13 @@
 {
-  "name": "Golf Swing App",
-  "short_name": "Golf Swing",
-  "description": "Analyze your golf swing frame by frame with body tracking.",
+  "name": "Pickleball by Paideia Kinesis",
+  "short_name": "Pickleball PK",
+  "description": "Feedback on fluid, whole-body movement for pickleball players.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d1f17",
-  "theme_color": "#0d1f17",
+  "background_color": "#10161f",
+  "theme_color": "#10161f",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

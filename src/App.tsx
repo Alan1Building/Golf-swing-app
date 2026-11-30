@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import SwingViewer from './components/SwingViewer'
+import ClipViewer from './components/ClipViewer'
 import { loadPoseLandmarker } from './lib/pose'
 
 type Clip = { url: string; name: string }
@@ -25,8 +25,11 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="logo" aria-hidden>⛳</span>
-          <span>Golf Swing App</span>
+          <img className="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
+          <span className="brand-text">
+            <span>Pickleball</span>
+            <small>by Paideia Kinesis</small>
+          </span>
         </div>
         {clip && (
           <button className="ghost" onClick={() => inputRef.current?.click()}>
@@ -48,13 +51,14 @@ export default function App() {
 
       <main>
         {clip ? (
-          <SwingViewer key={clip.url} src={clip.url} fileName={clip.name} />
+          <ClipViewer key={clip.url} src={clip.url} fileName={clip.name} />
         ) : (
           <section className="welcome">
-            <h1>See your swing frame by frame</h1>
+            <h1>Play pickleball with your whole body</h1>
             <p className="lead">
-              Film or upload a swing, slow it down, draw lines and angles, and let body tracking map your
-              movement. Everything runs on your device.
+              Film yourself playing and get feedback on how your whole body moves: whether power flows from the
+              ground up, how smoothly you move between shots, your posture, base and balance, and where you stand on
+              the court. Everything runs on your device.
             </p>
             <div
               className={dragOver ? 'drop over' : 'drop'}
@@ -75,16 +79,17 @@ export default function App() {
                 if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
               }}
             >
-              <strong>Film or choose a swing video</strong>
+              <strong>Film or choose a video of you playing</strong>
               <span>On a phone you can record right now. On a computer, drop a video here.</span>
             </div>
             <div className="tips">
               <h2>Filming tips</h2>
               <ul>
-                <li>Prop the phone at hip height, about 3 to 4 meters (10 to 12 feet) away.</li>
-                <li>Face-on (facing your chest) or down-the-line (behind your hands, looking at the target).</li>
-                <li>Keep your whole body and the club in frame, start to finish.</li>
-                <li>Use slow-motion mode if your phone has it, in good light.</li>
+                <li>Keep the phone still: a tripod or a fence clip behind the baseline works well.</li>
+                <li>From behind (or in front) shows your base, knees, balance and court position.</li>
+                <li>From the side, level with you, shows posture, knee bend and hip extension.</li>
+                <li>Keep your whole body in frame, head to feet, for the whole clip. Good light helps.</li>
+                <li>Clips up to 30 seconds are analyzed. A drill or a few rallies is ideal.</li>
               </ul>
             </div>
           </section>

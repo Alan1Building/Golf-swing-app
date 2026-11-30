@@ -1,12 +1,12 @@
 :root {
-  --bg: #0d1f17;
-  --panel: #13291f;
-  --panel-2: #1a3529;
-  --line: #2a4a3b;
-  --text: #eef5f0;
-  --muted: #a9c2b4;
-  --accent: #52d68a;
-  --accent-ink: #062814;
+  --bg: #10161f;
+  --panel: #171f2b;
+  --panel-2: #1f2a39;
+  --line: #2e3c50;
+  --text: #eef2f7;
+  --muted: #a7b3c4;
+  --accent: #d6f04a;
+  --accent-ink: #1b2206;
   --error: #ff8a8a;
   --ok: #ffd166;
   --warn: #ff7b72;
@@ -72,7 +72,20 @@ button.ghost {
   font-size: 1.1rem;
 }
 .logo {
-  font-size: 1.4rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.brand-text small {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
 .welcome h1 {
@@ -258,7 +271,7 @@ button.ghost {
   color: var(--error);
 }
 
-/* Swing report */
+/* Movement report */
 select {
   font: inherit;
   color: var(--text);
@@ -348,3 +361,77 @@ select {
 .good .badge { color: var(--accent); }
 .ok .badge { color: var(--ok); }
 .work .badge { color: var(--warn); }
+
+.metric-group h3 {
+  margin: 6px 0 6px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.stage-prompt {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Court */
+.court-stats {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.court-diagram {
+  width: 120px;
+  flex: none;
+}
+.court-surface { fill: #2b5f8a; }
+.court-kitchen { fill: #3a74a3; }
+.court-lines line,
+.court-lines rect {
+  stroke: #ffffff;
+  stroke-width: 0.25;
+}
+.court-net {
+  stroke: #ffffff;
+  stroke-width: 0.5;
+  stroke-dasharray: 0.8 0.5;
+}
+.court-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.court-you { fill: #ffd60a; stroke: #000; stroke-width: 0.2; }
+.stat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.stat-list li span { color: var(--muted); }
+.stat-list li.note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
