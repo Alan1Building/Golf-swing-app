@@ -252,7 +252,7 @@ function AnalyzeTools() {
         <Card title="Player">
           <div className="chips">
             {derived.tracks.map((tr, i) => (
-              <button key={tr.id} className={i === derived.chosen ? 'chip on' : 'chip'} onClick={() => dispatch({ type: 'patchClip', id: clip.id, patch: { player: i } })}>
+              <button key={tr.id} className={i === derived.chosen ? 'chip on' : 'chip'} onClick={() => dispatch({ type: 'patchClip', id: clip.id, patch: { player: i, playerLook: tr.look } })}>
                 {i === 0 ? 'Player 1 · likely you' : `Player ${i + 1}`}
               </button>
             ))}

@@ -1045,7 +1045,7 @@ kbd {
   display: grid;
   gap: 10px;
 }
-/* Decorative backdrop: gold arcs, silk ribbons and mountains. */
+/* Decorative backdrop: rays, gold arcs, silk ribbons and the three sports. */
 .stage-art {
   position: absolute;
   inset: 0;
@@ -1055,6 +1055,17 @@ kbd {
   z-index: 0;
   /* Its own layer, so playback never makes the browser repaint the art. */
   will-change: transform;
+}
+/* Each sport glides to its place for the layout, around the empty panes' words. */
+.stage-art .sport {
+  transition:
+    transform 0.8s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-art .sport {
+    transition: none;
+  }
 }
 .transport,
 .tool-pill {
@@ -1086,8 +1097,13 @@ kbd {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .pane.empty {
-  background: rgba(7, 8, 26, 0.28);
+  /* No frosting while empty, so the background art shows through clearly, with a soft
+     shade behind the words so they stay easy to read over it. */
+  background:
+    radial-gradient(48% 40% at 50% 60%, rgba(7, 8, 26, 0.5) 0%, rgba(7, 8, 26, 0.38) 40%, rgba(7, 8, 26, 0.14) 75%, rgba(7, 8, 26, 0) 100%),
+    rgba(7, 8, 26, 0.2);
   border-style: dashed;
+  backdrop-filter: none;
 }
 .pane.active {
   border-color: rgba(146, 148, 255, 0.85);
@@ -2459,7 +2475,7 @@ kbd {
   }
 }
 
-/* Faint mountains and a gold arc in the quiet space at the foot of the side panels. */
+/* A lavender glow, silk strands and gold arcs in the quiet space at the foot of the side panels. */
 .panel-art {
   position: absolute;
   left: 0;
@@ -2490,6 +2506,11 @@ kbd {
 }
 @media (max-width: 960px) {
   .panel-art {
+    display: none;
+  }
+  /* The tall phone stage crops the art to its middle, which would leave the sport
+     sports half cut off and oversized, so the phone keeps the sky, silk and rays. */
+  .stage-art .sport {
     display: none;
   }
 }

@@ -148,7 +148,7 @@ export default function Workspace() {
         <ToolsPanel />
         <div className="center" ref={centerRef}>
           <div className="stage">
-            <StageArt />
+            <StageArt layout={state.layout} />
             <div className={`panes n${state.layout}`}>
               {Array.from({ length: state.layout }, (_, i) => (
                 <VideoPane key={state.panes[i].id} index={i} />
