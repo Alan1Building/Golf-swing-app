@@ -96,16 +96,17 @@ export function drawPose(
   current: PoseFrame | null,
   s: Size,
   showTrail: boolean,
+  trailFrom = 0,
 ) {
   if (showTrail && current) {
-    // Path of the hands from the start of the clip to now.
+    // Path of the hands from address (or the start of the clip) to now.
     ctx.strokeStyle = 'rgba(255, 214, 10, 0.9)'
     ctx.lineWidth = Math.max(2, s.w / 250)
     ctx.beginPath()
     let started = false
     for (const f of frames) {
       if (f.t > current.t) break
-      if (!f.landmarks) continue
+      if (f.t < trailFrom || !f.landmarks) continue
       const m = px(handsMidpoint(f.landmarks), s)
       if (started) ctx.lineTo(m.x, m.y)
       else ctx.moveTo(m.x, m.y)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   COLORS,
   drawPendingPoints,
@@ -7,6 +7,8 @@ import {
   type Shape,
   type Tool,
 } from '../lib/drawing'
+import { buildReport, type Handed, type View } from '../lib/metrics'
+import SwingReportPanel from './SwingReportPanel'
 import { ANALYSIS_FPS, MAX_ANALYSIS_SECONDS, analyzeVideo, frameAt, type Point, type PoseFrame } from '../lib/pose'
 
 const FRAME = 1 / 30
@@ -44,8 +46,22 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   const [showSkeleton, setShowSkeleton] = useState(true)
   const [showTrail, setShowTrail] = useState(true)
   const abortRef = useRef<AbortController | null>(null)
+  const [viewOverride, setViewOverride] = useState<View | undefined>()
+  const [handedOverride, setHandedOverride] = useState<Handed | undefined>()
 
   const analyzing = progress !== null
+
+  const report = useMemo(
+    () => (frames.length ? buildReport(frames, aspect, { view: viewOverride, handed: handedOverride }) : null),
+    [frames, aspect, viewOverride, handedOverride],
+  )
+
+  // Expose analysis data for debugging and automated checks (?debug in the URL).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      ;(window as unknown as { __swing: unknown }).__swing = { frames, aspect, report }
+    }
+  }, [frames, aspect, report])
 
   // ---- Drawing -----------------------------------------------------------
   const redraw = useCallback(() => {
@@ -57,7 +73,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     const s = { w: canvas.width, h: canvas.height }
     ctx.clearRect(0, 0, s.w, s.h)
     if (showSkeleton && frames.length > 0 && !analyzing) {
-      drawPose(ctx, frames, frameAt(frames, video.currentTime), s, showTrail)
+      drawPose(ctx, frames, frameAt(frames, video.currentTime), s, showTrail, report?.times.address ?? 0)
     }
     const preview: Shape[] = []
     if (drag) {
@@ -69,7 +85,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
     }
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, color, s)
-  }, [frames, showSkeleton, showTrail, shapes, drag, pending, color, analyzing])
+  }, [frames, showSkeleton, showTrail, shapes, drag, pending, color, analyzing, report])
 
   // Keep the canvas pixel size matched to its on-screen size.
   useEffect(() => {
@@ -147,6 +163,14 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
   }, [togglePlay, stepFrames])
 
   // ---- Body tracking -----------------------------------------------------
+  function jumpTo(t: number) {
+    const v = videoRef.current
+    if (!v) return
+    v.pause()
+    v.currentTime = t
+    setTime(t)
+  }
+
   async function runAnalysis() {
     const v = videoRef.current
     if (!v) return
@@ -300,6 +324,16 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
           </span>
         </div>
 
+        <div className="scrub-wrap">
+        {report && duration > 0 && (
+          <div className="markers" aria-hidden>
+            {(['address', 'top', 'impact', 'finish'] as const).map((k) => (
+              <span key={k} style={{ left: `${(report.times[k] / duration) * 100}%` }} title={k}>
+                {k[0].toUpperCase()}
+              </span>
+            ))}
+          </div>
+        )}
         <input
           className="scrub"
           type="range"
@@ -317,6 +351,7 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
           }}
           aria-label="Scrub through the swing"
         />
+        </div>
 
         <div className="row">
           <span className="label">Speed</span>
@@ -353,7 +388,22 @@ export default function SwingViewer({ src, fileName }: { src: string; fileName: 
             </p>
           )}
           {analysisError && <p className="error">{analysisError}</p>}
+          {frames.length > 0 && !report && !analysisError && (
+            <p className="error">
+              We tracked your body but couldn't find a full swing. Make sure the clip includes the whole swing from
+              address to finish.
+            </p>
+          )}
         </div>
+
+        {report && (
+          <SwingReportPanel
+            report={report}
+            onJump={jumpTo}
+            onView={setViewOverride}
+            onHanded={setHandedOverride}
+          />
+        )}
 
         <div className="panel">
           <div className="row">
