@@ -136,6 +136,8 @@ export function drawPlayers(
   t: number,
   s: Size,
   trailHand: number | null,
+  /** A short tag over the chosen player's head, such as "YOU". */
+  tag: string | null = null,
 ) {
   for (const track of others) {
     const lm = frameAt(track, t)?.landmarks
@@ -157,7 +159,45 @@ export function drawPlayers(
     ctx.stroke()
   }
   const lm = frameAt(main, t)?.landmarks
-  if (lm) drawSkeleton(ctx, lm, s, true)
+  if (lm) {
+    drawSkeleton(ctx, lm, s, true)
+    if (tag) drawTag(ctx, lm, s, tag)
+  }
+}
+
+/** A small gold pill floating just above a player's head. */
+function drawTag(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, text: string) {
+  const head = [LM.nose, LM.leftEar, LM.rightEar].map((k) => lm[k]).filter((p) => p && visible(p))
+  if (!head.length) return
+  const x = (head.reduce((a, p) => a + p.x, 0) / head.length) * s.w
+  const top = Math.min(...head.map((p) => p.y)) * s.h
+  const shoulder = ((lm[LM.leftShoulder].y + lm[LM.rightShoulder].y) / 2) * s.h
+  const size = Math.max(10, Math.round(s.w / 95))
+  const y = top - Math.max(size * 1.6, (shoulder - top) * 0.9)
+  ctx.save()
+  ctx.font = `700 ${size}px 'Hanken Grotesk Variable', system-ui, sans-serif`
+  ctx.letterSpacing = `${size * 0.14}px`
+  const w = ctx.measureText(text).width + size * 1.2
+  const h = size * 1.7
+  ctx.fillStyle = 'rgba(14, 12, 44, 0.78)'
+  ctx.strokeStyle = 'rgba(220, 184, 108, 0.9)'
+  ctx.lineWidth = Math.max(1, s.w / 900)
+  ctx.beginPath()
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2)
+  ctx.fill()
+  ctx.stroke()
+  // A tiny pointer down to the head.
+  ctx.beginPath()
+  ctx.moveTo(x - size * 0.35, y + h / 2)
+  ctx.lineTo(x, y + h / 2 + size * 0.4)
+  ctx.lineTo(x + size * 0.35, y + h / 2)
+  ctx.fillStyle = 'rgba(220, 184, 108, 0.9)'
+  ctx.fill()
+  ctx.fillStyle = '#f3dca4'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, x + size * 0.07, y + 1)
+  ctx.restore()
 }
 
 /** Court lines projected onto the video, plus the player's spot on the ground. */

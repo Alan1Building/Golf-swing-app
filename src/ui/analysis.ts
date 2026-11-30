@@ -19,10 +19,10 @@ import {
 import { buildHighlights, swingHits, type Highlights } from '../lib/highlights'
 import { analyzeMovement, type MovementReport } from '../lib/movement'
 import { ANALYSIS_FPS, analyzeVideo, feetMidpoint, loadPoseLandmarker, type Point, type PoseFrame, type RawFrame } from '../lib/pose'
-import { buildTracks, type Track } from '../lib/tracks'
+import { buildTracks, joinPerson, type Track } from '../lib/tracks'
 import { loadAnalysis, saveAnalysis } from './library'
 import { loadHiddenVideo } from './media'
-import { analysisRange, pickTrack, type Action, type Clip, type Source } from './model'
+import { SAME_PERSON, analysisRange, pickTrack, type Action, type Clip, type Source } from './model'
 import { scanCourt, scanPops } from './scan'
 
 type Dispatch = (a: Action) => void
@@ -80,7 +80,7 @@ export function analyzeClip(clip: Clip, source: Source, dispatch: Dispatch) {
           error: found ? null : "We couldn't find a player in this clip. Try one where your whole body is in frame.",
         },
       })
-      dispatch({ type: 'patchClip', id: clip.id, patch: { player: 0, playerLook: undefined } })
+      dispatch({ type: 'resetPlayer', id: clip.id })
       void saveAnalysis(clip.id, raw, range)
       // While the video is loaded, find the court (unless the corners were tapped) and listen for shots.
       if (clip.court.taps.length !== 4 && !clip.court.auto?.confirmed) await findCourtWith(clip, video, range, dispatch)
@@ -182,6 +182,19 @@ function tracksFor(raw: RawFrame[], aspect: number): Track[] {
   return t
 }
 
+const joinCache = new WeakMap<Track[], Map<string, Track[]>>()
+
+/** The track list with the followed player's pieces joined into one (see joinPerson). */
+function followed(tracks: Track[], look: number[] | undefined): Track[] {
+  if (!look || tracks.length < 2) return tracks
+  let m = joinCache.get(tracks)
+  if (!m) joinCache.set(tracks, (m = new Map()))
+  const key = look.join(',')
+  let t = m.get(key)
+  if (!t) m.set(key, (t = joinPerson(tracks, look, SAME_PERSON)))
+  return t
+}
+
 function reportFor(frames: PoseFrame[], aspect: number, clip: Clip): MovementReport | null {
   if (!frames.length) return null
   let m = reportCache.get(frames)
@@ -193,7 +206,7 @@ function reportFor(frames: PoseFrame[], aspect: number, clip: Clip): MovementRep
 
 export function derive(clip: Clip, aspect: number): Derived {
   const raw = clip.analysis.raw
-  const tracks = raw.length ? tracksFor(raw, aspect) : []
+  const tracks = raw.length ? followed(tracksFor(raw, aspect), clip.playerLook) : []
   const chosen = pickTrack(tracks, clip.player, clip.playerLook)
   const frames = tracks[chosen]?.frames ?? []
   const others = tracks.filter((_, i) => i !== chosen).map((t) => t.frames)

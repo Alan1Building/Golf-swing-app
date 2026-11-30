@@ -93,10 +93,18 @@ const STEPS: Step[] = [
   {
     id: 'player',
     skip: (c) => !analyzed(c),
-    enter: (c) => c.ws.dispatch({ type: 'set', patch: { mode: 'analyze' } }),
-    target: () => '.tools .chips, .tools .tools-body',
-    title: () => 'Make sure it is you',
-    body: () => <>The app follows everyone on court and guesses who filmed themselves. If it picked someone else, tap your name here and the others fade back.</>,
+    enter: (c) => {
+      c.ws.videos[c.ws.state.active]?.pause()
+      c.ws.dispatch({ type: 'set', patch: { mode: 'analyze', picking: c.ws.state.active } })
+    },
+    target: (c) => `.panes > .pane:nth-child(${c.ws.state.active + 1}) .pane-frame`,
+    title: () => 'Tap yourself',
+    body: () => (
+      <>
+        The app follows everyone on court. Tap yourself on the video once, and every clip, rally, shot and report follows you, while your partner and opponents fade back. You
+        can change it any time from the You button above the video.
+      </>
+    ),
   },
   {
     id: 'summary',

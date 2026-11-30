@@ -45,8 +45,14 @@ export type Clip = {
   analysis: Analysis
   /** Index of the chosen player in the clip's track list. */
   player: number
-  /** Clothing colours of the player picked by hand, used to find them again if the track list changes. */
+  /**
+   * Clothing colours of the player to follow, used to find them again if the
+   * track list changes. Set from the workspace-wide "this is me" pick (see
+   * State.me), so every clip and rally follows the same person.
+   */
   playerLook?: number[]
+  /** The player was asked who they are in this clip and said "not now". */
+  pickSkipped?: boolean
   view?: View
   hand?: Hand
   court: { mode: CourtMode; taps: Point[]; auto?: AutoCourt | null }
@@ -113,12 +119,28 @@ export type State = {
   summary: SummaryTab
   /** The session summary, or the workspace with its tools. */
   screen: Screen
+  /** Who "you" are, once picked; null until then. Kept on this device. */
+  me: Me | null
+  /** The pane showing "Which one is you?", if any. */
+  picking: number | null
 }
 
 /** 'session' is the summary people land on after an analysis; 'tools' is the workspace. */
 export type Screen = 'session' | 'tools'
 
 export type SummaryTab = 'summary' | 'compare' | 'report'
+
+/**
+ * The person using the app, picked once by tapping themselves on a video.
+ * Every clip copies `look` into its playerLook, so shots, feedback,
+ * sequencing and reports follow them across clips and rallies.
+ */
+export type Me = {
+  /** Typical clothing colours (see appearance.ts). */
+  look: number[]
+  /** When they picked themselves. */
+  at: number
+}
 
 export const EMPTY_RAW: RawFrame[] = []
 
@@ -165,6 +187,8 @@ export function initialState(): State {
     mode: 'trim',
     summary: 'summary',
     screen: 'tools',
+    me: null,
+    picking: null,
   }
 }
 
@@ -179,7 +203,16 @@ export type Action =
   | { type: 'split'; id: string; at: number }
   | { type: 'duplicate'; id: string }
   | { type: 'patchPane'; pane: number; overlays: Partial<Overlays> }
-  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'skipDead' | 'mode' | 'summary' | 'screen'>> }
+  | { type: 'set'; patch: Partial<Pick<State, 'layout' | 'active' | 'linked' | 'loop' | 'speed' | 'tool' | 'color' | 'markingCourt' | 'courtError' | 'skipDead' | 'mode' | 'summary' | 'picking' | 'screen'>> }
+  /**
+   * "This is me": remember who the player is and follow them in every clip.
+   * `clipId` and `player` say where they tapped. Null forgets the pick.
+   */
+  | { type: 'setMe'; me: Me | null; clipId?: string; player?: number }
+  /** Puts back clips' player picks as they were (undo). */
+  | { type: 'restorePlayers'; me: Me | null; players: Record<string, Pick<Clip, 'player' | 'playerLook' | 'pickSkipped'>> }
+  /** A fresh analysis finished: start from the likeliest player, or from you if you've been picked. */
+  | { type: 'resetPlayer'; id: string }
 
 const MIN_LENGTH = 0.2
 
@@ -210,7 +243,7 @@ export function reducer(state: State, action: Action): State {
       const sources = { ...state.sources }
       for (const s of action.sources) sources[s.id] = s
       const known = new Set(state.clips.map((c) => c.id))
-      const clips = [...state.clips, ...action.clips.filter((c) => !known.has(c.id))]
+      const clips = [...state.clips, ...action.clips.filter((c) => !known.has(c.id)).map((c) => followMe(state.me, c))]
       const ids = new Set(clips.map((c) => c.id))
       const panes = state.panes.map((p, i) => {
         const want = action.panes?.[i]
@@ -223,7 +256,7 @@ export function reducer(state: State, action: Action): State {
     case 'addClips': {
       const sources = { ...state.sources }
       for (const s of action.sources) sources[s.id] = s
-      const next = { ...state, sources, clips: [...action.clips, ...state.clips] }
+      const next = { ...state, sources, clips: [...action.clips.map((c) => followMe(state.me, c)), ...state.clips] }
       return placeClips(next, action.clips.map((c) => c.id))
     }
     case 'assign': {
@@ -261,6 +294,23 @@ export function reducer(state: State, action: Action): State {
       const copy: Clip = { ...clip, id: uid(), name: `${clip.name} (copy)`, createdAt: Date.now() }
       return { ...state, clips: [copy, ...state.clips] }
     }
+    case 'setMe': {
+      const look = action.me?.look
+      const clips = state.clips.map((c) => {
+        if (c.id === action.clipId && action.player !== undefined) return { ...c, player: action.player, playerLook: look, pickSkipped: undefined }
+        // Clips without a match for the new look keep their stored index (see pickTrack).
+        return look ? { ...c, playerLook: look } : { ...c, playerLook: undefined }
+      })
+      return { ...state, me: action.me, clips, picking: null }
+    }
+    case 'restorePlayers':
+      return {
+        ...state,
+        me: action.me,
+        clips: state.clips.map((c) => (action.players[c.id] ? { ...c, ...action.players[c.id] } : c)),
+      }
+    case 'resetPlayer':
+      return { ...state, clips: state.clips.map((c) => (c.id === action.id ? { ...c, player: 0, playerLook: state.me?.look } : c)) }
     case 'patchPane':
       return {
         ...state,
@@ -272,6 +322,11 @@ export function reducer(state: State, action: Action): State {
       return next
     }
   }
+}
+
+/** A clip added after "you" were picked follows you too. */
+function followMe(me: Me | null, c: Clip): Clip {
+  return me && !c.playerLook ? { ...c, playerLook: me.look } : c
 }
 
 function fixRange(state: State, c: Clip): Clip {
@@ -289,7 +344,7 @@ function partName(name: string, part: number) {
 export const clipLength = (c: Clip) => Math.max(0, c.end - c.start)
 
 /** Colour distance under which two tracks are taken to be the same person (same-player fragments sit under 0.05). */
-const SAME_PERSON = 0.12
+export const SAME_PERSON = 0.12
 
 /**
  * Which track to show for a clip. A player picked by hand is found again by their
@@ -298,7 +353,12 @@ const SAME_PERSON = 0.12
  */
 export function pickTrack(tracks: Pick<Track, 'look'>[], player: number, look?: number[]): number {
   const fallback = Math.min(player, Math.max(0, tracks.length - 1))
-  if (!look) return fallback
+  const found = look ? findPerson(tracks, look) : -1
+  return found >= 0 ? found : fallback
+}
+
+/** The track whose clothing colours match `look`, or -1 when none is close enough. */
+export function findPerson(tracks: Pick<Track, 'look'>[], look: number[]): number {
   let best = -1
   let bestDistance = SAME_PERSON
   tracks.forEach((t, i) => {
@@ -308,7 +368,7 @@ export function pickTrack(tracks: Pick<Track, 'look'>[], player: number, look?: 
       bestDistance = d
     }
   })
-  return best >= 0 ? best : fallback
+  return best
 }
 
 /** True when the saved analysis no longer matches the clip's trim. */

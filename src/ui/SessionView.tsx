@@ -155,10 +155,25 @@ export default function SessionView() {
                 </span>
               )}
             </p>
-            <p className={me ? 'following me' : 'following'}>
-              <UserRound size={13} />
-              {me ? 'Following you, the player you picked.' : 'Following the player we tracked best. Pick yourself in the tools and this page follows you.'}
-            </p>
+            {me ? (
+              <p className="following me">
+                <UserRound size={13} /> Following you, the player you picked.
+              </p>
+            ) : (
+              <button
+                className="following"
+                onClick={() => {
+                  // Open the clip in the tools with "Which one is you?" showing.
+                  const clip = group.clips[0]
+                  const pane = state.panes.slice(0, state.layout).findIndex((p) => p.clipId === clip.id)
+                  if (pane < 0) dispatch({ type: 'assign', pane: state.active, clipId: clip.id })
+                  const at = pane < 0 ? state.active : pane
+                  dispatch({ type: 'set', patch: { screen: 'tools', active: at, picking: at, tool: 'none', markingCourt: false } })
+                }}
+              >
+                <UserRound size={13} /> Following the player we tracked best. <b>Pick yourself</b> and this page follows you.
+              </button>
+            )}
           </div>
           {score && <ScoreRing score={score.score} groups={score.groups} />}
         </header>
