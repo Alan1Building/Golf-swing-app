@@ -22,6 +22,7 @@ const report = (metrics: Metric[]): MovementReport => ({
   autoHand: 'right',
   shots: [],
   sequences: [],
+  speeds: { hips: [], chest: [], shoulder: [], arm: [], paddle: [] },
   metrics,
   focus: null,
   threeD: false,

@@ -1,8 +1,10 @@
 import { Eye, EyeOff, Film, LoaderCircle, Plus, Sparkles, TriangleAlert, UserRound, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { CORNER_PROMPTS, makeCourtMap } from '../lib/court'
 import { drawCourt, drawPendingPoints, drawPlayers, drawShapes, type Shape } from '../lib/drawing'
+import { buildWave, waveAt } from '../lib/flowWave'
 import { LM, feetMidpoint, frameAt, type Point } from '../lib/pose'
+import { drawWave } from '../lib/waveDrawing'
 import { useDerived } from './analysis'
 import { useWorkspace } from './context'
 import FlowMark from './FlowMark'
@@ -33,6 +35,8 @@ export default function VideoPane({ index }: { index: number }) {
   const marking = active && state.markingCourt
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // The movement wave's light, screen-blended over the video (see waveDrawing.ts).
+  const lightRef = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   // In-progress drawing input, dropped whenever the tool or clip changes.
   const inputKey = `${state.tool}|${clip?.id}`
@@ -52,6 +56,8 @@ export default function VideoPane({ index }: { index: number }) {
   const autoAsk = several && shouldAsk(clip!, derived!.tracks, state.me)
   const asking = several && !marking && (state.picking === index || autoAsk)
   const youHere = !!derived && isMe(derived.tracks, derived.chosen, state.me)
+  const wave = useMemo(() => (derived?.report ? buildWave(derived.report, derived.frames) : null), [derived])
+  const waveOn = pane.overlays.wave && !!wave && !asking
 
   // ---- Overlay drawing ----------------------------------------------------------
   const draw = useCallback(() => {
@@ -61,6 +67,8 @@ export default function VideoPane({ index }: { index: number }) {
     if (!ctx) return
     const s = { w: canvas.width, h: canvas.height }
     ctx.clearRect(0, 0, s.w, s.h)
+    const light = lightRef.current?.getContext('2d') ?? null
+    light?.clearRect(0, 0, s.w, s.h)
     if (!clip || !video) return
     const local = video.currentTime - (derived?.offset ?? clip.start)
     const inRange = derived ? local >= -0.02 && local <= derived.frames.length / 30 + 0.02 : false
@@ -70,7 +78,13 @@ export default function VideoPane({ index }: { index: number }) {
     }
     if (derived && pane.overlays.skeleton && inRange && derived.frames.length && !busy) {
       const hand = derived.report ? (derived.report.hand === 'right' ? LM.rightWrist : LM.leftWrist) : null
-      drawPlayers(ctx, derived.frames, derived.others, local, s, pane.overlays.trail ? hand : null, youHere && !asking ? 'YOU' : null)
+      // Under the wave, the chosen player's skeleton goes quiet and the silk trail replaces the hand path.
+      const trail = pane.overlays.trail && !waveOn ? hand : null
+      drawPlayers(ctx, derived.frames, derived.others, local, s, trail, youHere && !asking ? 'YOU' : null, waveOn)
+    }
+    if (derived && wave && waveOn && inRange && !busy) {
+      const f = waveAt(wave, derived.frames, local, aspect)
+      if (f && light) drawWave(ctx, light, f, s, aspect)
     }
     const preview: Shape[] = []
     if (drag) {
@@ -83,7 +97,7 @@ export default function VideoPane({ index }: { index: number }) {
     drawShapes(ctx, [...shapes, ...preview], s)
     if (pending.length) drawPendingPoints(ctx, pending, state.color, s)
     if (marking && clip.court.taps.length) drawPendingPoints(ctx, clip.court.taps, '#f3dca4', s)
-  }, [clip, video, derived, pane.overlays, busy, drag, shapes, pending, state.color, marking, youHere, asking])
+  }, [clip, video, derived, pane.overlays, busy, drag, shapes, pending, state.color, marking, youHere, asking, wave, waveOn, aspect])
 
   const { setVideo } = ws
   const videoRef = useCallback((el: HTMLVideoElement | null) => setVideo(index, el), [setVideo, index])
@@ -102,8 +116,11 @@ export default function VideoPane({ index }: { index: number }) {
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect()
       const dpr = window.devicePixelRatio || 1
-      canvas.width = Math.max(1, Math.round(r.width * dpr))
-      canvas.height = Math.max(1, Math.round(r.height * dpr))
+      for (const c of [canvas, lightRef.current]) {
+        if (!c) continue
+        c.width = Math.max(1, Math.round(r.width * dpr))
+        c.height = Math.max(1, Math.round(r.height * dpr))
+      }
       drawRef.current()
     })
     ro.observe(el)
@@ -318,6 +335,7 @@ export default function VideoPane({ index }: { index: number }) {
               onPointerCancel={() => setDrag(null)}
               aria-label={`Video of ${clip.name}`}
             />
+            <canvas ref={lightRef} className="overlay-light" aria-hidden />
             {several && <PlayerPicker pane={index} clip={clip} derived={derived!} asking={asking} auto={autoAsk} />}
             {marking && (
               <div className="stage-prompt">

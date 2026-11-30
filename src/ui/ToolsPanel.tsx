@@ -265,6 +265,7 @@ function AnalyzeTools() {
       {derived && derived.tracks.length > 1 && <YouCard />}
 
       <Card title="Overlays">
+        <Switch checked={overlays.wave} onChange={(v) => setOverlay({ wave: v })} label="Movement wave" />
         <Switch checked={overlays.skeleton} onChange={(v) => setOverlay({ skeleton: v })} label="Skeleton" />
         <Switch checked={overlays.trail} onChange={(v) => setOverlay({ trail: v })} label="Paddle-hand path" />
         <Switch checked={overlays.court} onChange={(v) => setOverlay({ court: v })} label="Court lines" />

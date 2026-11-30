@@ -219,7 +219,8 @@ function refine(v: number[], i: number): number {
   return d < 0 ? i + Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / d)) : i
 }
 
-const QUIET: Record<Link, number> = { hips: QUIET_TURN, chest: QUIET_TURN, shoulder: QUIET_SWING, arm: QUIET_SWING, paddle: QUIET_PADDLE }
+/** Peak speed below which a link hasn't really moved, per link (same units as `linkSpeeds`). */
+export const QUIET: Record<Link, number> = { hips: QUIET_TURN, chest: QUIET_TURN, shoulder: QUIET_SWING, arm: QUIET_SWING, paddle: QUIET_PADDLE }
 
 /**
  * Times every link of the chain for one shot. `speeds` comes from

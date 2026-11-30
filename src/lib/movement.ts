@@ -21,7 +21,7 @@ import { hipYaw, prepareWorld, shoulderYaw } from './body3d'
 import { hipRotation, shoulderRotation } from './checks/helpers'
 import { CHECKS, PRIORITY } from './checks/index'
 import { ANALYSIS_FPS, LM, type PoseFrame } from './pose'
-import { linkSpeeds, shotSequence, type ShotSequence } from './sequencing'
+import { linkSpeeds, shotSequence, type Link, type ShotSequence } from './sequencing'
 
 export type View = 'front-back' | 'side'
 export type Hand = 'right' | 'left'
@@ -62,6 +62,8 @@ export type MovementReport = {
   shots: Shot[]
   /** When each link of the chain peaked, one per shot, in the same order as `shots`. */
   sequences: ShotSequence[]
+  /** Per-frame speed of every link of the chain, one value per analysed frame (see linkSpeeds). Drives the movement wave overlay. */
+  speeds: Record<Link, number[]>
   metrics: Metric[]
   /** The most useful thing to work on, if anything stands out. */
   focus: Metric | null
@@ -251,5 +253,5 @@ export function analyzeMovement(frames: PoseFrame[], aspect: number, opts: Movem
   const byPriority = [...metrics].sort((a, b) => rank(a.id) - rank(b.id))
   const focus = byPriority.find((m) => m.status === 'work') ?? byPriority.find((m) => m.status === 'ok') ?? null
 
-  return { view, autoView, hand, autoHand, shots, sequences, metrics, focus, warnings, threeD: world !== null }
+  return { view, autoView, hand, autoHand, shots, sequences, speeds, metrics, focus, warnings, threeD: world !== null }
 }

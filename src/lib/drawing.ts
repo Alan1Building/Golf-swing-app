@@ -91,13 +91,13 @@ export function drawPendingPoints(ctx: CanvasRenderingContext2D, points: Point[]
 const visible = (p: Point) => (p.visibility ?? 1) > 0.4
 
 /** Draws a skeleton. Other players are drawn faintly so the chosen one stands out. */
-function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main: boolean) {
-  ctx.lineWidth = main ? Math.max(3, s.w / 200) : Math.max(2, s.w / 350)
-  ctx.strokeStyle = main ? 'rgba(178, 180, 255, 0.95)' : 'rgba(255, 255, 255, 0.35)'
+function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main: boolean, quiet = false) {
+  ctx.lineWidth = quiet ? Math.max(1.5, s.w / 500) : main ? Math.max(3, s.w / 200) : Math.max(2, s.w / 350)
+  ctx.strokeStyle = quiet ? 'rgba(198, 196, 255, 0.2)' : main ? 'rgba(178, 180, 255, 0.95)' : 'rgba(255, 255, 255, 0.35)'
   ctx.lineCap = 'round'
   // A soft dark halo keeps the light lines readable over bright courts and shirts.
   ctx.save()
-  ctx.shadowColor = main ? 'rgba(12, 10, 48, 0.75)' : 'transparent'
+  ctx.shadowColor = main && !quiet ? 'rgba(12, 10, 48, 0.75)' : 'transparent'
   ctx.shadowBlur = main ? Math.max(3, s.w / 260) : 0
   for (const [i, j] of BODY_CONNECTIONS) {
     const a = lm[i]
@@ -111,7 +111,7 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, lm: Point[], s: Size, main:
     ctx.stroke()
   }
   ctx.restore()
-  if (!main) return
+  if (!main || quiet) return
   ctx.fillStyle = '#f7e4b2'
   const r = Math.max(3, s.w / 220)
   const joints = [LM.nose, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
@@ -138,6 +138,8 @@ export function drawPlayers(
   trailHand: number | null,
   /** A short tag over the chosen player's head, such as "YOU". */
   tag: string | null = null,
+  /** Draws the chosen player's skeleton faintly, under the movement wave. */
+  quiet = false,
 ) {
   for (const track of others) {
     const lm = frameAt(track, t)?.landmarks
@@ -160,7 +162,7 @@ export function drawPlayers(
   }
   const lm = frameAt(main, t)?.landmarks
   if (lm) {
-    drawSkeleton(ctx, lm, s, true)
+    drawSkeleton(ctx, lm, s, true, quiet)
     if (tag) drawTag(ctx, lm, s, tag)
   }
 }

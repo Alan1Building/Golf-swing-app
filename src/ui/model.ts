@@ -90,7 +90,8 @@ export type AutoCourt = {
   confirmed?: boolean
 }
 
-export type Overlays = { skeleton: boolean; trail: boolean; court: boolean }
+/** `wave` is the flowing movement wave through the chosen player (see lib/flowWave.ts). */
+export type Overlays = { skeleton: boolean; trail: boolean; court: boolean; wave: boolean }
 
 export type Pane = { id: string; clipId: string | null; overlays: Overlays }
 
@@ -144,7 +145,7 @@ export const IDLE: Analysis = { status: 'idle', progress: 0, error: null, raw: E
 export const PANE_LETTERS = ['A', 'B', 'C', 'D'] as const
 export const PANE_COLORS = ['#e6c47e', '#9fa3ff', '#e9a6c6', '#8fd3e8'] as const
 
-const DEFAULT_OVERLAYS: Overlays = { skeleton: true, trail: true, court: true }
+const DEFAULT_OVERLAYS: Overlays = { skeleton: true, trail: true, court: true, wave: true }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
