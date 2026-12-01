@@ -21,7 +21,12 @@ export type Coaching = {
   cue: string
   /** Why it helps, in one short sentence. */
   why: string
+  /** A short practice to groove it, off the court or between points. Not every check has one yet. */
+  drill?: Drill
 }
+
+/** A short practice: a name, two or three steps, and what it should feel like. */
+export type Drill = { name: string; steps: string[]; feel: string }
 
 type Copy = Coaching & { strength: string }
 
@@ -170,6 +175,18 @@ const COPY: Record<string, Copy | ((m: Metric) => Copy)> = {
     why: 'Your eyes track the ball better from a stacked head.',
     strength: 'Your head sits stacked over your shoulders.',
   },
+  'whole-body-bow': (m) => {
+    const why = 'Loading as one long line stores spring in the whole back of the body, not just the legs or the arm.'
+    const strength = 'You load into shots as one long, curved line, like a drawn bow.'
+    switch (m.variant) {
+      case 'fold':
+        return { title: 'Load as one long bow', cue: 'As the ball comes, let your shins and trunk lean forward together, hips back over your heels, instead of folding at the waist.', why, strength }
+      case 'head':
+        return { title: 'Let your head finish the line', cue: 'As you load, let your head ride on the end of your spine instead of reaching forward.', why, strength }
+      default:
+        return { title: 'Draw the bow as you load', cue: 'As the ball comes, sit your hips back and let your shins and trunk tilt forward together, one long line from heels to head.', why, strength }
+    }
+  },
   'relaxed-shoulders': {
     title: 'Let your shoulders drop',
     cue: 'Breathe out as you hit and let your shoulders hang away from your ears.',
@@ -211,6 +228,30 @@ const COPY: Record<string, Copy | ((m: Metric) => Copy)> = {
           why: 'Staying level means you are balanced the moment you stop.',
           strength: 'You shuffle level and balanced.',
         },
+  'inner-ankle': {
+    title: 'Keep your inner ankle lifted',
+    cue: 'As your leg takes weight, keep the inner ankle high over the heel and feel the outside of the foot and the big toe both on the court.',
+    why: 'A lifted ankle keeps the foot springy, so the push comes back up through the whole leg.',
+    strength: 'Your inner ankles stay lifted when you load.',
+  },
+  'foot-angle': (m) => {
+    const why = 'A foot that points the way you face sends each push straight through it.'
+    const strength = 'Your feet point ahead, the way you face.'
+    switch (m.variant) {
+      case 'in':
+        return { title: 'Let your toes point ahead', cue: 'While you wait, turn your toes out a touch so they point the way your hips face.', why, strength }
+      case 'uneven':
+        return { title: 'Set both feet the same way', cue: 'While you wait, point both feet ahead alike, neither one splayed out.', why, strength }
+      default:
+        return { title: 'Point your feet more ahead', cue: 'While you wait, bring your toes round so they point nearly the way your hips face.', why, strength }
+    }
+  },
+  'level-hips': {
+    title: 'Keep your hips level on one leg',
+    cue: 'When a foot leaves the court, stand tall through the other leg, as if your hips rest on a shelf.',
+    why: 'Level hips keep you balanced through every step, so you arrive ready to hit.',
+    strength: 'Your hips stay level when you are on one leg.',
+  },
   'big-toe-push': {
     title: 'Push off the ball of your foot',
     cue: 'Let your back heel lift and drive through your big toe as you move.',
@@ -234,7 +275,109 @@ function copyFor(m: Metric): Copy {
 
 export function coachingFor(m: Metric): Coaching {
   const { title, cue, why } = copyFor(m)
-  return { title, cue, why }
+  const drill = drillFor(m)
+  return drill ? { title, cue, why, drill } : { title, cue, why }
+}
+
+// ---- Drills ---------------------------------------------------------------------
+//
+// One short practice per check, for the feet, the bow and the posture checks
+// they lean on. Same wording rules as the coaching copy: everyday words, what
+// to do and what it should feel like, no coined terms, no injury claims.
+
+const BOW_DRILL: Drill = {
+  name: 'Wall bow',
+  steps: [
+    'Stand a foot length in front of a wall, facing away, feet hip-width.',
+    'Sit your hips back until they just touch the wall, letting your knees come forward over your toes.',
+    'Lean your chest forward until it matches the angle of your shins, head riding on the end of your spine. Hold for three slow breaths, then stand. Five times.',
+  ],
+  feel: 'A long, even stretch from your heels up the back of your legs and spine, like a bow being drawn.',
+}
+
+const DRILLS: Record<string, Drill | ((m: Metric) => Drill)> = {
+  'whole-body-bow': (m) =>
+    m.variant === 'head'
+      ? {
+          name: 'Bow with a long neck',
+          steps: [
+            'Take your ready stance and sit into the bow, shins and chest leaning together.',
+            'Tuck your chin a touch and feel the back of your neck lengthen, eyes looking ahead from under your brows.',
+            'Shadow ten slow dinks without letting your chin reach forward.',
+          ],
+          feel: 'Your head floats on the end of your spine, light and still.',
+        }
+      : BOW_DRILL,
+  'inner-ankle': {
+    name: 'Ankle lifts on one leg',
+    steps: [
+      'Stand on one leg, barefoot if you can, holding a fence or wall lightly.',
+      'Spread your toes and press the big toe and the outside of the foot down, then lift the inner ankle up and away from the floor without curling your toes.',
+      'Hold for a slow count of five, relax, repeat five times, then sink into a small knee bend keeping the ankle lifted.',
+    ],
+    feel: 'A dome under the inside of your foot, with the outside edge and big toe both rooted.',
+  },
+  'level-hips': {
+    name: 'Shelf stands',
+    steps: [
+      'Stand tall on one leg with your hands on your hips.',
+      'Lift the free knee to hip height while keeping both hands level, as if your hips rest on a shelf.',
+      'Hold for ten seconds, then step forward and land on the other leg the same way. Five each side.',
+    ],
+    feel: 'The standing side of your hip works to hold you tall; the free hip never sags.',
+  },
+  'foot-angle': {
+    name: 'Line-up stance',
+    steps: [
+      'Stand with your feet either side of a court line, the line running between them and pointing where you face.',
+      'Set both feet so the second toe points along the line, or turned out just a touch, both alike.',
+      'Bounce lightly ten times and check they still match.',
+    ],
+    feel: 'Each push goes straight through the middle of the foot.',
+  },
+  'knee-tracking': {
+    name: 'Mini squats with a band',
+    steps: [
+      'Loop a light band just above your knees, feet hip-width.',
+      'Sink into a small squat, keeping your knees pressing gently out against the band, over your second toes.',
+      'Ten slow reps, then ten small hops landing the same way.',
+    ],
+    feel: 'Your knees point the same way as your toes and the whole foot grips the ground.',
+  },
+  'weight-forward': {
+    name: 'Rock to centre',
+    steps: [
+      'In your ready stance, rock slowly back onto your heels, then forward onto your toes.',
+      'Find the point just in front of the middle of your feet where you feel springy but not tipping.',
+      'Stay there and shadow a split step. Repeat until you can find it without rocking.',
+    ],
+    feel: 'Your heels are light, the balls of your feet ready to push.',
+  },
+  'big-toe-push': {
+    name: 'Big-toe push walks',
+    steps: [
+      'Walk slowly across the court, peeling each back heel up as you go.',
+      'Push off the ball of the foot and the big toe last, as if leaving a print of your big toe behind.',
+      'Build to quick shuffle steps and short sprints with the same push.',
+    ],
+    feel: 'The push comes up through the whole back leg, finishing at the big toe.',
+  },
+  'legs-not-waist': BOW_DRILL,
+  'lean-line': {
+    name: 'Fall into the first step',
+    steps: [
+      'Stand tall with your feet under your hips.',
+      'Lean forward from the ankles as one straight piece until you have to step to catch yourself.',
+      'Do it five times, then do it from your ready stance into a quick first step.',
+    ],
+    feel: 'Your whole body tips as one line and the step happens by itself.',
+  },
+}
+
+function drillFor(m: Metric): Drill | null {
+  const d = DRILLS[m.id]
+  if (!d) return null
+  return typeof d === 'function' ? d(m) : d
 }
 
 export function strengthFor(m: Metric): string {

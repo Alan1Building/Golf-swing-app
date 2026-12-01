@@ -15,6 +15,7 @@
  *
  * Everything is an estimate from one camera, and the screen says so.
  */
+import { coachingFor, strengthFor, type Coaching } from './coaching'
 import type { Group, Metric, MovementReport, Shot, Status } from './movement'
 import { LINK_LABEL, type Link, type ShotSequence, type Verdict } from './sequencing'
 
@@ -226,4 +227,55 @@ export function chainRead(reports: ClipReport[]): ChainRead | null {
   else if (share >= 0.4) line = 'About half your drives built up from the ground. The rest is timing, and it comes with reps.'
   else line = 'The ground-up wave is still forming. Feel the hips start, and let everything else follow.'
   return { timed, waves, together: n('together'), broken: n('broken'), armOnly: n('arm-only'), commonBreak, line }
+}
+
+// ---- From the feet up ----------------------------------------------------------------
+
+export type GroundRow = {
+  id: string
+  label: string
+  /** How it came out, or null when this session's footage couldn't show it. */
+  status: Status | null
+  /** The measure in words, when read. */
+  display: string | null
+  /** When not read: how to film so it can be. */
+  needs: string | null
+  /** When it needs work or is close: what to do, and a practice for it. */
+  advice: Coaching | null
+  /** When it's going well: what to keep doing. */
+  keep: string | null
+}
+
+/**
+ * The feet and the whole-body bow, read together: how the body meets the
+ * ground and loads from it. Each line is either how it came out today or,
+ * when the footage couldn't show it, how to film next time so it can.
+ */
+export const GROUND_CHECKS: { id: string; label: string; needs: string }[] = [
+  { id: 'whole-body-bow', label: 'Whole-body bow', needs: 'Film from the side, so heels, hips and head show as one line.' },
+  { id: 'inner-ankle', label: 'Lifted inner ankle', needs: 'Film from the front or behind, close enough that your whole body fills at least 40% of the picture’s height.' },
+  { id: 'foot-angle', label: 'Feet pointing ahead', needs: 'Needs a low camera close to your feet. From farther away the foot points are too shaky to trust yet, so we leave this out rather than guess.' },
+  { id: 'level-hips', label: 'Level hips on one leg', needs: 'Needs moments with one foot off the court, feet in view.' },
+  { id: 'knee-tracking', label: 'Knees over toes', needs: 'Film from the front or behind.' },
+  { id: 'weight-forward', label: 'Weight toward the front of the feet', needs: 'Film from the side, with your feet in view.' },
+  { id: 'big-toe-push', label: 'Push off the ball of the foot', needs: 'Film from the side while you move.' },
+]
+
+const ORDER: Record<Status, number> = { work: 0, ok: 1, good: 2 }
+
+/**
+ * Each read becomes something to act on: what to do and a drill when it
+ * needs work or is close, what to keep doing when it's going well, and how
+ * to film when it couldn't be read. Things to work on come first.
+ */
+export function groundRead(merged: MovementReport | null): GroundRow[] | null {
+  if (!merged || !merged.metrics.length) return null
+  const rows: GroundRow[] = GROUND_CHECKS.map(({ id, label, needs }) => {
+    const m = merged.metrics.find((x) => x.id === id)
+    if (!m) return { id, label, status: null, display: null, needs, advice: null, keep: null }
+    const good = m.status === 'good'
+    return { id, label, status: m.status, display: m.display, needs: null, advice: good ? null : coachingFor(m), keep: good ? strengthFor(m) : null }
+  })
+  const rank = (r: GroundRow) => (r.status ? ORDER[r.status] : 3)
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(({ r }) => r)
 }

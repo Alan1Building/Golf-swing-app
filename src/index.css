@@ -2489,6 +2489,146 @@ kbd {
     grid-template-columns: 70px 264px minmax(0, 1fr) 248px;
   }
 }
+/* From the feet up: the feet and the whole-body bow on the session page. */
+.ground-rows {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ground-rows > li {
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(31, 34, 84, 0.72), rgba(26, 28, 74, 0.55));
+  font-size: 13px;
+}
+.ground-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 13em) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+}
+.ground-rows .dot {
+  transform: translateY(-1px);
+}
+.ground-advice {
+  display: grid;
+  gap: 8px;
+  margin: 9px 0 2px 17px;
+}
+.ground-do,
+.ground-keep {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.ground-do b {
+  font-weight: 600;
+  color: var(--pearl);
+}
+.ground-keep {
+  margin: 6px 0 0 17px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.drill {
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+  background: linear-gradient(180deg, rgba(220, 184, 108, 0.07), rgba(220, 184, 108, 0.025));
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.drill summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--pearl);
+  list-style: none;
+}
+.drill summary::-webkit-details-marker {
+  display: none;
+}
+.drill summary svg {
+  color: var(--gold);
+}
+.drill-tag {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+.drill ol {
+  margin: 8px 0 6px;
+  padding-left: 19px;
+  display: grid;
+  gap: 4px;
+  line-height: 1.5;
+}
+.drill-feel {
+  margin: 0;
+  line-height: 1.5;
+}
+.drill-feel b {
+  font-weight: 560;
+  color: var(--gold-2);
+}
+.fix .drill {
+  margin-top: 10px;
+}
+.ground-label {
+  color: var(--pearl);
+}
+.ground-value {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.ground-word {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.ground-rows .good .ground-word {
+  color: var(--good);
+}
+.ground-rows .ok .ground-word {
+  color: var(--ok);
+}
+.ground-rows .work .ground-word {
+  color: var(--work);
+}
+.ground-unread {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.ground-unread summary {
+  cursor: pointer;
+  color: var(--peri-2);
+}
+.ground-unread ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.ground-unread b {
+  font-weight: 560;
+  color: var(--pearl-2);
+}
+@media (max-width: 860px) {
+  .ground-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ground-value {
+    grid-column: 2 / -1;
+  }
+}
+
 @media (max-width: 1180px) {
   .wordmark {
     display: none;

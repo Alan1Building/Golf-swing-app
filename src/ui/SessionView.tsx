@@ -7,10 +7,10 @@
  * rallies to step into. Everything follows the player picked as "me" when
  * there is one, and the best-tracked player otherwise.
  */
-import { ArrowRight, Footprints, LoaderCircle, Play, Sparkles, Target, UserRound, Waves } from 'lucide-react'
+import { ArrowRight, Footprints, LoaderCircle, Play, Sparkles, Sprout, Target, UserRound, Waves } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { sessionFocus } from '../lib/coaching'
-import { chainRead, GROUP_SHORT, mergeReports, movementScore, pickReps, type ClipReport, type Rep, type RepPair } from '../lib/sessionSummary'
+import { chainRead, GROUP_SHORT, groundRead, mergeReports, movementScore, pickReps, type ClipReport, type Rep, type RepPair } from '../lib/sessionSummary'
 import { verdictOf } from '../lib/sequencing'
 import { derive, restoreAnalysis, type Derived } from './analysis'
 import { useCloud } from './cloudContext'
@@ -19,6 +19,7 @@ import { formatDay, formatTime } from './format'
 import { clipLength, type Clip, type State } from './model'
 import RepPreview from './RepPreview'
 import SequenceGraph, { VerdictChip } from './SequenceGraph'
+import DrillBox from './DrillBox'
 import { FixCard } from './SummaryBar'
 import HighlightsBlock from './reel/HighlightsBlock'
 
@@ -98,6 +99,7 @@ export default function SessionView() {
   const score = useMemo(() => movementScore(reports), [reports])
   const reps = useMemo(() => pickReps(reports), [reports])
   const chain = useMemo(() => chainRead(reports), [reports])
+  const ground = useMemo(() => groundRead(merged), [merged])
   const focus = merged ? sessionFocus(merged) : null
   const reading = rows.filter((r) => !r.derived).length
 
@@ -266,6 +268,9 @@ export default function SessionView() {
           </section>
         )}
 
+        {/* How the body met the ground and loaded from it. */}
+        {ground && <GroundBlock rows={ground} />}
+
         {/* Into the games and rallies. */}
         <Rallies group={group} rows={rows} />
 
@@ -276,6 +281,59 @@ export default function SessionView() {
           <span>Measured in 3D from one camera. Treat the score as an estimate and watch the trend across sessions.</span>
         </footer>
       </div>
+    </section>
+  )
+}
+
+const GROUND_WORD = { good: 'In line', ok: 'Close', work: 'Work on' } as const
+
+/** The feet and the whole-body bow, with how to film whatever this session couldn't show. */
+function GroundBlock({ rows }: { rows: NonNullable<ReturnType<typeof groundRead>> }) {
+  const read = rows.filter((r) => r.status)
+  const unread = rows.filter((r) => !r.status)
+  return (
+    <section className="session-block ground-block">
+      <h2 className="block-title">
+        <Sprout size={15} /> From the feet up
+      </h2>
+      <p className="block-note">How your feet meet the court and how your whole body loads from them, heels to head. Each one comes with what to do next.</p>
+      {read.length > 0 && (
+        <ul className="ground-rows">
+          {read.map((r) => (
+            <li key={r.id} className={r.status!}>
+              <div className="ground-head">
+                <span className="dot" aria-hidden />
+                <span className="ground-label">{r.label}</span>
+                <span className="ground-value">{r.display}</span>
+                <span className="ground-word">{GROUND_WORD[r.status!]}</span>
+              </div>
+              {r.advice && (
+                <div className="ground-advice">
+                  <p className="ground-do">
+                    <b>{r.advice.title}.</b> {r.advice.cue}
+                  </p>
+                  {r.advice.drill && <DrillBox drill={r.advice.drill} />}
+                </div>
+              )}
+              {r.keep && <p className="ground-keep">{r.keep}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {unread.length > 0 && (
+        <details className="ground-unread" open={read.length === 0}>
+          <summary>
+            {unread.length} more {unread.length === 1 ? 'read needs' : 'reads need'} different filming
+          </summary>
+          <ul>
+            {unread.map((r) => (
+              <li key={r.id}>
+                <b>{r.label}.</b> {r.needs}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   )
 }
