@@ -55,9 +55,37 @@ export async function loadHiddenVideo(url: string): Promise<HTMLVideoElement> {
 
 export async function probe(url: string): Promise<{ duration: number; aspect: number }> {
   const v = await loadHiddenVideo(url)
-  const out = { duration: v.duration, aspect: v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9 }
+  const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : await measureDuration(v)
+  const out = { duration, aspect: v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9 }
   v.remove()
   return out
+}
+
+/**
+ * Videos recorded in the browser (see Recorder) often don't say how long they are
+ * until the player has read to the end. Asking for a time far past the end makes
+ * it do that, and the real length arrives with the next durationchange.
+ */
+async function measureDuration(v: HTMLVideoElement): Promise<number> {
+  const known = () => Number.isFinite(v.duration) && v.duration > 0
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(finish, 20000)
+    function finish() {
+      clearTimeout(timer)
+      v.removeEventListener('durationchange', check)
+      v.removeEventListener('seeked', check)
+      resolve()
+    }
+    function check() {
+      if (known()) finish()
+    }
+    v.addEventListener('durationchange', check)
+    v.addEventListener('seeked', check)
+    v.currentTime = 1e7
+  })
+  const d = known() ? v.duration : Number.isFinite(v.currentTime) ? v.currentTime : 0
+  v.currentTime = 0
+  return d
 }
 
 class Grabber {

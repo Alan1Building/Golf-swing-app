@@ -57,7 +57,7 @@ const STEPS: Step[] = [
   {
     id: 'trim',
     enter: (c) => c.ws.dispatch({ type: 'set', patch: { mode: 'trim' } }),
-    target: (c) => (c.hasClip ? `.panes > .pane:nth-child(${c.ws.state.active + 1}) .trim` : '.rail button:nth-child(1)'),
+    target: (c) => (c.hasClip ? `.panes > .pane:nth-child(${c.ws.state.active + 1}) .trim` : '.rail button:nth-child(1), .phone-nav button:nth-child(4)'),
     title: () => 'Trim to one rally',
     body: (c) =>
       c.hasClip ? (
@@ -68,7 +68,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'analyze',
-    target: () => '.tools .cta',
+    target: () => '.tools .cta, .phone-nav button:nth-child(4)',
     title: (c) => (analyzed(c) ? 'Analysis done' : working(c) ? 'Analyzing your movement' : c.status === 'error' ? 'That did not work' : 'Analyze your movement'),
     body: (c) =>
       c.status === 'error' ? (
@@ -119,7 +119,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'shots',
-    target: () => '.rail button:nth-child(3)',
+    target: () => '.rail button:nth-child(3), .phone-nav button:nth-child(4)',
     title: () => 'Jump to every shot',
     body: () => (
       <>Shots lists every shot by anyone on court, grouped into rallies. Tap one to jump to it, press N for the next, or turn on Rallies to skip the time between points.</>
@@ -127,7 +127,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'court',
-    target: () => '.rail button:nth-child(4)',
+    target: () => '.rail button:nth-child(4), .phone-nav button:nth-child(4)',
     title: () => 'Map the court',
     body: () => <>The app finds the court lines for you and shows your path from above, with distance covered, top speed and time at the kitchen line. If it can't, tap the four corners once.</>,
   },
@@ -139,9 +139,18 @@ const STEPS: Step[] = [
   },
   {
     id: 'library',
-    target: () => '.library',
+    target: () => '.library, .phone-nav button:nth-child(5)',
     title: () => 'Your clip library',
     body: () => <>Every clip, trim and analysis is kept here on this device, so earlier sessions are waiting next time. Drag a clip onto any pane to load it.</>,
+  },
+  {
+    id: 'record',
+    target: () => '.pn-record',
+    title: () => 'Record right here',
+    body: () => (
+      <>Tap Record to film without leaving the app. A guide shows where the court should sit and a level turns gold when the phone is straight. Long sessions are fine: we cut them into games and rallies for you.</>
+    ),
+    skip: (c) => !c.phone,
   },
   {
     id: 'replay',

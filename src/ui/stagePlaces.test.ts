@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paneBoxes, placeSports, wordsBox, type StageGeo } from './stagePlaces'
+import { paneBoxes, phonePaneBoxes, placeSports, placeSportsPhone, wordsBox, type StageGeo } from './stagePlaces'
 
 // The empty workspace's stage in a 1600 x 960 window, as measured in the browser.
 const geo = (W: number, H: number, words = { w: 280, h: 280, dy: 30 }): StageGeo => ({
@@ -73,5 +73,33 @@ describe('placeSports', () => {
       const ballY = p.y + (150 * Math.sin(t) - 380 * Math.cos(t)) * p.scale
       expect(ballY - 27 * p.scale).toBeGreaterThan(g.panes.y)
     }
+  })
+})
+
+describe('placeSportsPhone', () => {
+  const geo: StageGeo = { W: 372, H: 640, panes: { x: 8, y: 8, w: 356, h: 520 }, gap: 10, words: { w: 330, h: 300, dy: 20 } }
+  it('stacks one and two panes in a column', () => {
+    const [a, b] = phonePaneBoxes(geo.panes, geo.gap, 2)
+    expect(a.x).toBe(b.x)
+    expect(b.y).toBeGreaterThan(a.y + a.h)
+  })
+  it('keeps all three sports inside the first pane, above the words', () => {
+    for (const layout of [1, 2] as const) {
+      const at = placeSportsPhone(geo, layout)
+      const first = phonePaneBoxes(geo.panes, geo.gap, layout)[0]
+      const words = wordsBox(first, geo.words)
+      for (const p of [at.pickleball, at.hoop, at.golf]) {
+        expect(p.hidden).toBeFalsy()
+        expect(p.x).toBeGreaterThanOrEqual(first.x)
+        expect(p.x).toBeLessThanOrEqual(first.x + first.w)
+        expect(p.y).toBeLessThan(words.y + words.h / 2)
+      }
+    }
+  })
+  it('keeps only the paddle with four small panes', () => {
+    const at = placeSportsPhone(geo, 4)
+    expect(at.pickleball.hidden).toBeFalsy()
+    expect(at.hoop.hidden).toBe(true)
+    expect(at.golf.hidden).toBe(true)
   })
 })

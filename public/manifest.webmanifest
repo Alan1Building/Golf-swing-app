@@ -1,16 +1,22 @@
 {
+  "id": "./",
   "name": "Pickleball by Paideia Kinesis",
   "short_name": "Pickleball PK",
   "description": "Feedback on fluid, whole-body movement for pickleball players.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#10161f",
-  "theme_color": "#10161f",
+  "display_override": ["standalone"],
+  "orientation": "any",
+  "background_color": "#070819",
+  "theme_color": "#070819",
+  "categories": ["sports", "health", "fitness"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Record a session", "short_name": "Record", "url": "./?record", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

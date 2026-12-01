@@ -2685,11 +2685,6 @@ kbd {
   .panel-art {
     display: none;
   }
-  /* The tall phone stage crops the art to its middle, which would leave the sport
-     sports half cut off and oversized, so the phone keeps the sky, silk and rays. */
-  .stage-art .sport {
-    display: none;
-  }
 }
 
 /* ---- Guided first run ------------------------------------------------------------
