@@ -4408,3 +4408,370 @@ button.following:hover {
     height: auto;
   }
 }
+
+/* ---- Highlight reels and share cards ---------------------------------------------
+ * The session page's "most beautiful moments" strip, and the share studio dialog,
+ * built from the guide dialog's surfaces: grain, lavender glow, indigo to navy and a
+ * gold hairline along the top.
+ */
+
+.highlights-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.highlights-actions {
+  display: flex;
+  gap: 8px;
+}
+.moments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.moment {
+  display: flex;
+  gap: 12px;
+  padding: 9px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #1a1c4c 0%, #141640 100%) padding-box,
+    linear-gradient(160deg, rgba(214, 210, 255, 0.26), rgba(214, 210, 255, 0.06) 60%) border-box;
+  box-shadow: 0 16px 34px -22px rgba(2, 2, 12, 0.9);
+}
+.moment.best {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(243, 220, 164, 0.09), rgba(243, 220, 164, 0) 55%) padding-box,
+    linear-gradient(180deg, #1c1d4e 0%, #151640 100%) padding-box,
+    linear-gradient(150deg, rgba(247, 228, 178, 0.8), rgba(220, 184, 108, 0.25) 45%, rgba(146, 148, 255, 0.2)) border-box;
+}
+.moment-still {
+  position: relative;
+  flex: none;
+  width: 92px;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-0);
+}
+.moment-still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.9;
+  transition: transform 0.3s;
+}
+.moment-still:hover img {
+  transform: scale(1.04);
+}
+.moment-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--gold-metal);
+  color: var(--gold-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.moment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 2px 0 0;
+}
+.moment-flow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.moment-flow b {
+  color: var(--gold-2);
+  font-weight: 700;
+}
+.moment-text strong {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--pearl);
+}
+.moment-text > span:not(.moment-flow) {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.moment-text small {
+  margin-top: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.share-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(120% 90% at 50% 30%, rgba(14, 16, 48, 0.62), rgba(4, 5, 18, 0.86));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: guide-fade 0.25s ease both;
+}
+.share-studio {
+  position: relative;
+  width: min(1040px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 26px 28px 24px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    var(--grain) padding-box,
+    var(--glow-panel) padding-box,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 120px) padding-box,
+    linear-gradient(180deg, #161946 0%, #10123a 50%, #0b0c28 100%) padding-box,
+    linear-gradient(180deg, rgba(214, 210, 255, 0.3), rgba(214, 210, 255, 0.08) 160px, rgba(214, 210, 255, 0.06)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 80px -24px rgba(2, 2, 12, 0.95),
+    0 0 60px -30px rgba(146, 148, 255, 0.5);
+  animation: guide-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.share-studio::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201, 154, 78, 0) 0%, rgba(201, 154, 78, 0.45) 18%, rgba(247, 228, 178, 0.9) 50%, rgba(201, 154, 78, 0.45) 82%, rgba(201, 154, 78, 0) 100%);
+  filter: drop-shadow(0 0 2.5px rgba(243, 220, 164, 0.55));
+  pointer-events: none;
+}
+.share-head h2 {
+  margin: 6px 0 6px;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--pearl);
+}
+.share-head p {
+  margin: 0;
+  max-width: 640px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.share-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 26px;
+  margin-top: 20px;
+}
+.share-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.share-controls > .seg {
+  align-self: flex-start;
+}
+.share-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.share-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.share-moments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.share-moment {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, #1b1d4d, #16183f);
+  text-align: left;
+  transition: border-color 0.15s;
+}
+.share-moment:hover {
+  border-color: rgba(220, 184, 108, 0.45);
+}
+.share-moment.on {
+  border-color: rgba(220, 184, 108, 0.75);
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(243, 220, 164, 0.08), rgba(243, 220, 164, 0) 60%),
+    linear-gradient(180deg, #1d1e50, #17183f);
+}
+.share-moment .tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  color: var(--gold-ink);
+}
+.share-moment.on .tick {
+  border-color: transparent;
+  background: var(--gold-metal);
+}
+.share-moment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.share-moment-text strong {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 14.5px;
+  color: var(--pearl);
+}
+.share-moment-text small {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.share-beauty {
+  flex: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--gold-2);
+}
+.share-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.share-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-height: min(62vh, 640px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #070819;
+  box-shadow: 0 24px 50px -24px rgba(2, 2, 12, 0.95), 0 0 0 1px rgba(220, 184, 108, 0.28);
+}
+.share-frame.story {
+  aspect-ratio: 9 / 16;
+  width: auto;
+  height: min(62vh, 640px);
+}
+.share-frame.square {
+  aspect-ratio: 1;
+  max-width: min(62vh, 520px);
+}
+.share-frame canvas,
+.share-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.share-frame canvas {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.share-frame canvas.ready {
+  opacity: 1;
+}
+.share-wait {
+  position: absolute;
+  color: var(--text-3);
+}
+.share-reel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.share-reel-empty svg {
+  color: var(--gold);
+}
+.share-reel-empty strong {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 19px;
+  color: var(--pearl);
+}
+.share-progress {
+  width: 80%;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: rgba(196, 192, 255, 0.12);
+  overflow: hidden;
+}
+.share-progress i {
+  display: block;
+  height: 100%;
+  background: var(--gold-metal);
+  transition: width 0.2s;
+}
+.share-error {
+  color: var(--work);
+}
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.share-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+@media (max-width: 860px) {
+  .share-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .share-preview {
+    order: -1;
+  }
+  .share-frame.story {
+    height: min(56vh, 560px);
+  }
+}

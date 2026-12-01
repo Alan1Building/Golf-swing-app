@@ -20,6 +20,7 @@ import { clipLength, type Clip, type State } from './model'
 import RepPreview from './RepPreview'
 import SequenceGraph, { VerdictChip } from './SequenceGraph'
 import { FixCard } from './SummaryBar'
+import HighlightsBlock from './reel/HighlightsBlock'
 
 type SessionGroup = { key: string; title: string; kind: 'cloud' | 'screen' | 'clip'; clips: Clip[]; at: number }
 
@@ -177,6 +178,9 @@ export default function SessionView() {
           </div>
           {score && <ScoreRing score={score.score} groups={score.groups} />}
         </header>
+
+        {/* The day's most beautiful moments, to share as a reel or a card. */}
+        <HighlightsBlock rows={rows} score={score} at={group.at} />
 
         {/* What to work on. */}
         {focus && merged && (
