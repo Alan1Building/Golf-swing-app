@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Layout } from './model'
-import { placeSports, type Place, type StageGeo } from './stagePlaces'
+import { usePhone } from './phone'
+import { placeSports, placeSportsPhone, type Place, type StageGeo } from './stagePlaces'
 
 /**
  * The stage backdrop, a splash illustration in the Paideia Kinesis style: rays of
@@ -236,7 +237,8 @@ const FLAG_FOLDS = [0.22, 0.42, 0.62, 0.8].map((f) => curve(lerp(FLAG.top, FLAG.
 export default function StageArt({ layout = 2 }: { layout?: Layout }) {
   const ref = useRef<SVGSVGElement>(null)
   const geo = useStageGeo(ref, layout)
-  const at = geo && placeSports(geo, layout)
+  const phone = usePhone()
+  const at = geo && (phone ? placeSportsPhone(geo, layout) : placeSports(geo, layout))
   const [W, H] = geo ? [Math.max(1, geo.W), Math.max(1, geo.H)] : [1200, 700]
   return (
     <svg ref={ref} className="stage-art" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
