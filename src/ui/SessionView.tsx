@@ -19,6 +19,7 @@ import { formatDay, formatTime } from './format'
 import { clipLength, type Clip, type State } from './model'
 import RepPreview from './RepPreview'
 import SequenceGraph, { VerdictChip } from './SequenceGraph'
+import DrillBox from './DrillBox'
 import { FixCard } from './SummaryBar'
 import HighlightsBlock from './reel/HighlightsBlock'
 
@@ -295,15 +296,26 @@ function GroundBlock({ rows }: { rows: NonNullable<ReturnType<typeof groundRead>
       <h2 className="block-title">
         <Sprout size={15} /> From the feet up
       </h2>
-      <p className="block-note">How your feet meet the court and how your whole body loads from them, heels to head.</p>
+      <p className="block-note">How your feet meet the court and how your whole body loads from them, heels to head. Each one comes with what to do next.</p>
       {read.length > 0 && (
         <ul className="ground-rows">
           {read.map((r) => (
             <li key={r.id} className={r.status!}>
-              <span className="dot" aria-hidden />
-              <span className="ground-label">{r.label}</span>
-              <span className="ground-value">{r.display}</span>
-              <span className="ground-word">{GROUND_WORD[r.status!]}</span>
+              <div className="ground-head">
+                <span className="dot" aria-hidden />
+                <span className="ground-label">{r.label}</span>
+                <span className="ground-value">{r.display}</span>
+                <span className="ground-word">{GROUND_WORD[r.status!]}</span>
+              </div>
+              {r.advice && (
+                <div className="ground-advice">
+                  <p className="ground-do">
+                    <b>{r.advice.title}.</b> {r.advice.cue}
+                  </p>
+                  {r.advice.drill && <DrillBox drill={r.advice.drill} />}
+                </div>
+              )}
+              {r.keep && <p className="ground-keep">{r.keep}</p>}
             </li>
           ))}
         </ul>

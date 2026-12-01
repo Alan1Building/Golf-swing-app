@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessionFocus } from './coaching'
+import { coachingFor, sessionFocus } from './coaching'
 import type { Group, Metric, MovementReport, Shot, Status } from './movement'
 import type { ShotSequence, Verdict } from './sequencing'
 import { chainRead, groundRead, mergeReports, movementScore, pickReps, type ClipReport } from './sessionSummary'
@@ -169,6 +169,18 @@ describe('from the feet up', () => {
     const bow = rows.find((r) => r.id === 'whole-body-bow')!
     expect(bow.status).toBeNull()
     expect(bow.needs).toMatch(/side/)
+  })
+  it('puts what needs work first, with what to do and a drill, and says what to keep', () => {
+    const rows = groundRead(report([m('inner-ankle', 'good', 'Base and feet'), m('level-hips', 'work', 'Base and feet')]))!
+    expect(rows[0].id).toBe('level-hips')
+    expect(rows[0].advice?.drill?.steps.length).toBeGreaterThan(1)
+    expect(rows[1].keep).toBeTruthy()
+    expect(rows[1].advice).toBeNull()
+  })
+  it('has a drill for every feet and bow read', () => {
+    for (const id of ['whole-body-bow', 'inner-ankle', 'level-hips', 'knee-tracking', 'weight-forward', 'big-toe-push', 'foot-angle']) {
+      expect(coachingFor(m(id, 'work', 'Base and feet')).drill, id).toBeTruthy()
+    }
   })
   it('is empty without any measures', () => {
     expect(groundRead(report([]))).toBeNull()

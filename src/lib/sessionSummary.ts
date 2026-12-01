@@ -15,6 +15,7 @@
  *
  * Everything is an estimate from one camera, and the screen says so.
  */
+import { coachingFor, strengthFor, type Coaching } from './coaching'
 import type { Group, Metric, MovementReport, Shot, Status } from './movement'
 import { LINK_LABEL, type Link, type ShotSequence, type Verdict } from './sequencing'
 
@@ -239,6 +240,10 @@ export type GroundRow = {
   display: string | null
   /** When not read: how to film so it can be. */
   needs: string | null
+  /** When it needs work or is close: what to do, and a practice for it. */
+  advice: Coaching | null
+  /** When it's going well: what to keep doing. */
+  keep: string | null
 }
 
 /**
@@ -256,10 +261,21 @@ export const GROUND_CHECKS: { id: string; label: string; needs: string }[] = [
   { id: 'big-toe-push', label: 'Push off the ball of the foot', needs: 'Film from the side while you move.' },
 ]
 
+const ORDER: Record<Status, number> = { work: 0, ok: 1, good: 2 }
+
+/**
+ * Each read becomes something to act on: what to do and a drill when it
+ * needs work or is close, what to keep doing when it's going well, and how
+ * to film when it couldn't be read. Things to work on come first.
+ */
 export function groundRead(merged: MovementReport | null): GroundRow[] | null {
   if (!merged || !merged.metrics.length) return null
-  return GROUND_CHECKS.map(({ id, label, needs }) => {
+  const rows: GroundRow[] = GROUND_CHECKS.map(({ id, label, needs }) => {
     const m = merged.metrics.find((x) => x.id === id)
-    return m ? { id, label, status: m.status, display: m.display, needs: null } : { id, label, status: null, display: null, needs }
+    if (!m) return { id, label, status: null, display: null, needs, advice: null, keep: null }
+    const good = m.status === 'good'
+    return { id, label, status: m.status, display: m.display, needs: null, advice: good ? null : coachingFor(m), keep: good ? strengthFor(m) : null }
   })
+  const rank = (r: GroundRow) => (r.status ? ORDER[r.status] : 3)
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(({ r }) => r)
 }

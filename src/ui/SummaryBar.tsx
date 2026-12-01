@@ -4,6 +4,7 @@ import { sessionFocus, type Fix } from '../lib/coaching'
 import type { Group, MovementReport, Status } from '../lib/movement'
 import { representative } from '../lib/sequencing'
 import { useDerived } from './analysis'
+import DrillBox from './DrillBox'
 import SequenceGraph from './SequenceGraph'
 import { useWorkspace } from './context'
 import { PANE_COLORS, PANE_LETTERS, analysisOutOfDate, type SummaryTab } from './model'
@@ -227,6 +228,7 @@ export function FixCard({ fix, label, report }: { fix: Fix; label: string; repor
       <strong>{title}</strong>
       <p className="fix-cue">{cue}</p>
       {why && <p className="fix-why">{why}</p>}
+      {fix.coaching.drill && <DrillBox drill={fix.coaching.drill} />}
       {fix.metric.id === 'sequence' && <SequenceFigure report={report} want={fix.metric.status === 'good' ? 'best' : 'problem'} />}
     </li>
   )
