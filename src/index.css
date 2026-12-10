@@ -1176,7 +1176,7 @@ kbd {
   display: grid;
   gap: 10px;
 }
-/* Decorative backdrop: rays, gold arcs, silk ribbons and the three sports. */
+/* Decorative backdrop: rays, gold arcs, silk ribbons and stars. */
 .stage-art {
   position: absolute;
   inset: 0;
@@ -1186,17 +1186,6 @@ kbd {
   z-index: 0;
   /* Its own layer, so playback never makes the browser repaint the art. */
   will-change: transform;
-}
-/* Each sport glides to its place for the layout, around the empty panes' words. */
-.stage-art .sport {
-  transition:
-    transform 0.8s cubic-bezier(0.22, 0.8, 0.24, 1),
-    opacity 0.5s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .stage-art .sport {
-    transition: none;
-  }
 }
 .transport,
 .tool-pill {
