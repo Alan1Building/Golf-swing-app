@@ -126,14 +126,18 @@ export default function VideoPane({ index }: { index: number }) {
       cancelAnimationFrame(raf)
       drawRef.current()
     }
+    // A seek can land while the video plays (starting playback, looping a rally, keeping
+    // panes in sync). Keep following it then, or the overlay freezes on the old frame.
+    const seeked = () => (video.paused ? stop() : start())
     video.addEventListener('play', start)
     video.addEventListener('pause', stop)
-    video.addEventListener('seeked', stop)
+    video.addEventListener('seeked', seeked)
+    if (!video.paused) start()
     return () => {
       cancelAnimationFrame(raf)
       video.removeEventListener('play', start)
       video.removeEventListener('pause', stop)
-      video.removeEventListener('seeked', stop)
+      video.removeEventListener('seeked', seeked)
     }
   }, [video])
 
